@@ -116,7 +116,19 @@
             <span class="tag" v-if="data.fortune.llm_used">LLM 签文</span>
           </div>
           <div class="sign">{{ data.fortune.sign_text || "（无签文）" }}</div>
-          <div class="path" v-if="data.fortune.card_path">{{ data.fortune.card_path }}</div>
+          <div class="card-preview" v-if="data.fortune.has_card">
+            <img
+              v-if="todayCard"
+              :src="todayCard"
+              :alt="data.today + ' 签卡'"
+              @click="openTodayCard"
+              @error="onCardImgError"
+            />
+            <div v-else class="hint link" @click="loadTodayCard()">
+              {{ todayCardFailed ? "图卡加载失败，点击重试" : "图卡加载中…" }}
+            </div>
+            <span class="caption" v-if="todayCard">点击图卡查看大图</span>
+          </div>
         </template>
         <div v-else class="empty">今天还没抽签</div>
       </section>
@@ -166,9 +178,16 @@
               v-for="(cell, ci) in week"
               :key="ci"
               class="cell"
-              :class="{ blank: !cell, today: cell && cell.date === data.today }"
+              :class="{
+                blank: !cell,
+                today: cell && cell.date === data.today,
+                clickable: Boolean(cell && cell.hit?.has_card),
+              }"
               :style="cell && cell.hit ? { background: gradeColor(cell.hit.grade), color: '#fff' } : undefined"
-              :title="cell && cell.hit ? cell.hit.grade + ' · ' + cell.hit.score : (cell ? '未抽签' : '')"
+              :title="cell && cell.hit
+                ? cell.hit.grade + ' · ' + cell.hit.score + (cell.hit.has_card ? ' · 点击查看图卡' : '')
+                : (cell ? '未抽签' : '')"
+              @click="cell && cell.hit?.has_card && openCardDate(cell.date)"
             >{{ cell ? cell.day : "" }}</span>
           </div>
         </div>
@@ -189,7 +208,10 @@
                 <td>{{ h.streak }}</td>
                 <td>{{ h.lucky_color || "-" }}</td>
                 <td>{{ h.group_name || h.group_id || "私聊" }}</td>
-                <td>{{ h.has_card ? "已生成" : "—" }}</td>
+                <td>
+                  <a v-if="h.has_card" @click="openCardDate(h.date)">已生成</a>
+                  <span v-else>—</span>
+                </td>
               </tr>
               <tr v-if="!data.history.length"><td colspan="7" class="empty">暂无记录</td></tr>
             </tbody>
@@ -224,16 +246,19 @@
       </section>
     </div>
   </template>
+
+  <CardLightbox v-model:show="cardShow" :uid="cardUid" :date="cardDate" :title="cardTitle" />
 </template>
 
 <script setup lang="ts">
 import { NButton, NInput, NSelect, useMessage } from "naive-ui";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute } from "vue-router";
-import { apiGet, type UserPayload, type UsersPayload } from "../api";
+import { apiGet, cardDataUrl, type UserPayload, type UsersPayload } from "../api";
 import { gradeColor } from "../theme";
 import { reasonLabel, statusLabel } from "../labels";
 import UserAvatar from "../components/UserAvatar.vue";
+import CardLightbox from "../components/CardLightbox.vue";
 
 const message = useMessage();
 const route = useRoute();
@@ -243,6 +268,13 @@ const activeUid = ref("");
 const months = ref(3);
 const data = ref<UserPayload | null>(null);
 const errorMsg = ref("");
+
+const cardShow = ref(false);
+const cardUid = ref("");
+const cardDate = ref("");
+const cardTitle = ref("");
+const todayCard = ref("");
+const todayCardFailed = ref(false);
 
 const monthOptions = [1, 2, 3, 6, 12].map((m) => ({ label: `近 ${m} 个月`, value: m }));
 
@@ -279,10 +311,13 @@ async function loadUsers(toPage?: number) {
 interface Cell {
   day: number;
   date: string;
-  hit: { grade: string; score: number } | null;
+  hit: { grade: string; score: number; has_card?: boolean } | null;
 }
 
-function buildWeeks(month: string, days: Record<string, { grade: string; score: number }>): (Cell | null)[][] {
+function buildWeeks(
+  month: string,
+  days: Record<string, { grade: string; score: number; has_card?: boolean }>
+): (Cell | null)[][] {
   const [y, m] = month.split("-").map(Number);
   const startWeekday = new Date(y, m - 1, 1).getDay();
   const daysInMonth = new Date(y, m, 0).getDate();
@@ -299,13 +334,14 @@ function buildWeeks(month: string, days: Record<string, { grade: string; score: 
 }
 
 const calendarMonths = computed(() => {
-  const map = new Map<string, Record<string, { grade: string; score: number }>>();
+  const map = new Map<string, Record<string, { grade: string; score: number; has_card?: boolean }>>();
   for (const c of data.value?.calendar || []) {
     const key = String(c.date).slice(0, 7);
     if (!map.has(key)) map.set(key, {});
-    (map.get(key) as Record<string, { grade: string; score: number }>)[c.date] = {
+    (map.get(key) as Record<string, { grade: string; score: number; has_card?: boolean }>)[c.date] = {
       grade: c.grade,
       score: c.score,
+      has_card: c.has_card,
     };
   }
   return [...map.entries()]
@@ -323,6 +359,39 @@ function clearActive() {
   activeUid.value = "";
   data.value = null;
   errorMsg.value = "";
+  todayCard.value = "";
+  todayCardFailed.value = false;
+}
+
+async function loadTodayCard(target?: string) {
+  const who = String(target || uid.value || "").trim();
+  const date = data.value?.today || "";
+  if (!who || !date) return;
+  todayCard.value = "";
+  todayCardFailed.value = false;
+  try {
+    todayCard.value = await cardDataUrl(who, date, true);
+  } catch {
+    todayCardFailed.value = true;
+  }
+}
+
+function onCardImgError() {
+  todayCard.value = "";
+  todayCardFailed.value = true;
+}
+
+function openTodayCard() {
+  if (data.value?.today) openCardDate(data.value.today);
+}
+
+function openCardDate(date: string) {
+  const who = activeUid.value || uid.value.trim();
+  if (!who || !date) return;
+  cardUid.value = who;
+  cardDate.value = date;
+  cardTitle.value = `${date} · ${data.value?.nickname || who}`;
+  cardShow.value = true;
 }
 
 async function load() {
@@ -332,8 +401,11 @@ async function load() {
     return;
   }
   errorMsg.value = "";
+  todayCard.value = "";
+  todayCardFailed.value = false;
   try {
     data.value = await apiGet<UserPayload>("user", { uid: target, months: months.value });
+    if (data.value?.fortune?.has_card) await loadTodayCard(target);
   } catch (e: any) {
     data.value = null;
     errorMsg.value = "查询失败：" + (e?.message || e);
@@ -517,6 +589,34 @@ onMounted(() => {
   font-size: 11px;
   word-break: break-all;
 }
+.card-preview {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.card-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid var(--msw-line);
+  cursor: zoom-in;
+}
+.card-preview .hint {
+  color: var(--msw-sub);
+  font-size: 12px;
+  padding: 16px 0;
+}
+.card-preview .hint.link {
+  cursor: pointer;
+}
+.card-preview .caption {
+  color: var(--msw-sub);
+  font-size: 11px;
+}
 .months {
   display: flex;
   gap: 18px;
@@ -555,6 +655,10 @@ onMounted(() => {
 }
 .cell.today {
   outline: 2px solid var(--msw-accent);
+}
+.cell.clickable {
+  cursor: zoom-in;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55);
 }
 .table-wrap {
   overflow: auto;

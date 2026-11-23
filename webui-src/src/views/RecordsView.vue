@@ -51,7 +51,10 @@
             <td>{{ row.lucky_color || "-" }}</td>
             <td>{{ row.lucky_item || "-" }}</td>
             <td>{{ row.llm_used ? "✓" : "—" }}</td>
-            <td>{{ row.has_card ? "已生成" : "—" }}</td>
+            <td>
+              <a v-if="row.has_card" @click="openCard(row)">已生成</a>
+              <span v-else>—</span>
+            </td>
             <td><a @click="detail = row">详情</a></td>
           </tr>
           <tr v-if="!rows.length">
@@ -82,7 +85,10 @@
           <li><span>来源</span><b>{{ detail.group_name || detail.group_id || "私聊" }}</b></li>
           <li><span>幸运色 / 物</span><b>{{ detail.lucky_color || "-" }} / {{ detail.lucky_item || "-" }}</b></li>
           <li><span>抽签时刻</span><b>{{ detail.created_at }}</b></li>
-          <li><span>图卡</span><b>{{ detail.has_card ? "已生成" : "无卡文件" }}</b></li>
+          <li>
+            <span>图卡</span>
+            <b><a v-if="detail.has_card" @click="openCard(detail)">点击查看大图</a><template v-else>无卡文件</template></b>
+          </li>
           <li><span>LLM 签文</span><b>{{ detail.llm_used ? "使用" : "未使用" }}</b></li>
         </ul>
         <div class="sign">{{ detail.sign_text || "（无签文）" }}</div>
@@ -91,6 +97,8 @@
       <div v-else class="empty">未选择记录</div>
     </n-drawer-content>
   </n-drawer>
+
+  <CardLightbox v-model:show="cardShow" :uid="cardUid" :date="cardDate" :title="cardTitle" />
 </template>
 
 <script setup lang="ts">
@@ -99,9 +107,15 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { apiGet, type RecordRow, type RecordsPayload } from "../api";
 import { gradeColor } from "../theme";
+import CardLightbox from "../components/CardLightbox.vue";
 
 const router = useRouter();
 const message = useMessage();
+
+const cardShow = ref(false);
+const cardUid = ref("");
+const cardDate = ref("");
+const cardTitle = ref("");
 
 const rangeMode = ref<string>("30");
 const customRange = ref<[number, number] | null>(null);
@@ -196,6 +210,14 @@ function reset() {
 
 function openUser(uid: string) {
   router.push({ path: "/user", query: { uid } });
+}
+
+function openCard(row: RecordRow) {
+  if (!row.has_card) return;
+  cardUid.value = row.uid;
+  cardDate.value = row.date;
+  cardTitle.value = `${row.date} · ${row.nickname || row.uid}`;
+  cardShow.value = true;
 }
 
 watch(detail, (v) => {

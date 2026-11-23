@@ -2,6 +2,7 @@
 """webui_api.py 测试：信封契约与错误路径（quart 缺席时 _body/_q 降级可跑）。
 退出码即结论。"""
 import asyncio
+import base64
 import sys
 import types
 from pathlib import Path
@@ -350,6 +351,49 @@ async def main_async() -> int:
     check(ph_g["data"]["history"]["total"] == 1
           and ph_g["data"]["rows"][0]["group_id"] == "pg1", "pushhistory core：群过滤")
     st3.close()
+
+    # ---- v1.14.0 图卡取图：只认库内 card_path，前端不能传文件路径 ----
+    tmp4 = Path(tempfile.mkdtemp(prefix="moe_card_"))
+    st4 = _Store(tmp4 / "card.db")
+    card_file = tmp4 / "card.png"
+    raw = b"\x89PNG\r\n\x1a\n" + b"fake-card-bytes"
+    card_file.write_bytes(raw)
+    st4.save_fortune("cardu", today_str, {"grade": "吉", "score": 70},
+                     card_path=str(card_file))
+    img = webui_api._card_image_core(st4, "cardu", today_str)
+    check(img["status"] == "ok" and img["data"]["mime"] == "image/png"
+          and base64.b64decode(img["data"]["data"]) == raw,
+          "card core：按 uid+date 回原图 base64")
+    # 假 PNG 打不开缩略图时应回落原图，预览不能整块失效
+    thumb = webui_api._card_image_core(st4, "cardu", today_str, thumb=True)
+    check(thumb["status"] == "ok" and base64.b64decode(thumb["data"]["data"]) == raw,
+          "card core：缩略图失败回落原图")
+    check(webui_api._card_image_core(st4, "", today_str)["status"] == "error"
+          and webui_api._card_image_core(st4, "cardu", "2026/11/23")["status"] == "error",
+          "card core：非法 uid/日期被拒")
+    check(webui_api._card_image_core(st4, "nobody", today_str)["status"] == "error",
+          "card core：库里没这条签不返回图")
+    st4.save_fortune("noc", today_str, {"grade": "吉"})
+    check(webui_api._card_image_core(st4, "noc", today_str)["status"] == "error",
+          "card core：没生成卡不返回图")
+    st4.save_fortune("old", today_str, {"grade": "吉", "card_path": str(card_file)})
+    check(webui_api._card_image_core(st4, "old", today_str)["status"] == "ok",
+          "card core：兼容 payload 里的旧 card_path")
+    txt_file = tmp4 / "card.txt"
+    txt_file.write_bytes(raw)
+    st4.save_fortune("txtu", today_str, {"grade": "吉"}, card_path=str(txt_file))
+    check(webui_api._card_image_core(st4, "txtu", today_str)["status"] == "error",
+          "card core：非图片后缀拒绝")
+    usr2 = webui_api._user_core(st4, cfg_stub, "Asia/Shanghai", "cardu", 1)
+    check(usr2["data"]["calendar"][0]["has_card"] is True,
+          "user core：日历条目带 has_card=True")
+    usr3 = webui_api._user_core(st4, cfg_stub, "Asia/Shanghai", "noc", 1)
+    check(usr3["data"]["calendar"][0]["has_card"] is False,
+          "user core：无卡日历条目 has_card=False")
+    st4.close()
+    # 路由守卫：前端 apiGet("card") 走桥接，漏注册就是静默 404
+    api_src = (Path(__file__).resolve().parents[1] / "webui_api.py").read_text(encoding="utf-8")
+    check('("/card", h_card, ["GET"])' in api_src, "card 路由已注册")
 
     if FAILED:
         print(f"\n{len(FAILED)} 项失败")

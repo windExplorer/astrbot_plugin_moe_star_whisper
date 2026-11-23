@@ -116,6 +116,31 @@ export function apiPost<T = any>(endpoint: string, body?: Record<string, any>, t
 }
 
 // ------------------------------------------------------------------ //
+// 图卡取图：页面在 sandbox iframe 里，读不到服务器上 card_path 指向的本地文件，
+// 也没有带鉴权的静态图片 URL；统一走 /card 桥接接口回 base64 拼 data URL。
+// 缓存只做短时预览用（重绘后 60s 内会自然刷新），且限容量避免大图常驻内存。
+// ------------------------------------------------------------------ //
+const CARD_CACHE_TTL_MS = 60_000;
+const CARD_CACHE_MAX = 24;
+const cardCache = new Map<string, { at: number; url: string }>();
+
+export async function cardDataUrl(uid: string, date: string, thumb = false): Promise<string> {
+  const key = `${uid}|${date}|${thumb ? "t" : "f"}`;
+  const hit = cardCache.get(key);
+  if (hit && Date.now() - hit.at < CARD_CACHE_TTL_MS) return hit.url;
+  const raw = await apiGet<{ mime: string; data: string }>(
+    "card", { uid, date, thumb: thumb ? 1 : 0 }, 30000
+  );
+  const url = `data:${raw?.mime || "image/png"};base64,${raw?.data || ""}`;
+  cardCache.set(key, { at: Date.now(), url });
+  if (cardCache.size > CARD_CACHE_MAX) {
+    const oldest = cardCache.keys().next().value;
+    if (oldest) cardCache.delete(oldest);
+  }
+  return url;
+}
+
+// ------------------------------------------------------------------ //
 // 类型（与 webui_api.py 返回形状对应，只声明用到的字段）
 // ------------------------------------------------------------------ //
 
@@ -322,7 +347,7 @@ export interface UserPayload {
     group_name: string;
   }[];
   ledger: { delta: number; reason: string; ref_date: string; created_at: string }[];
-  calendar: { date: string; grade: string; score: number }[];
+  calendar: { date: string; grade: string; score: number; has_card?: boolean }[];
   recent_uids: string[];
   config: Record<string, any>;
 }

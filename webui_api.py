@@ -13,6 +13,8 @@
 from __future__ import annotations
 
 import asyncio
+import base64
+import io
 import json
 import re
 import traceback
@@ -129,6 +131,70 @@ def _remove_card(plugin, row) -> None:
             Path(card_file).unlink()
         except Exception:
             pass
+
+
+# ---------- 图卡取图（v1.14.0：控制台看大图） ----------
+# ⚠️ 前端在 sandbox iframe 里，既读不到服务器本地路径，也没有带鉴权的静态文件 URL
+# （card_path 是服务器磁盘绝对路径）。因此唯一的取图方式是走桥接 API 回传 base64。
+# 安全口径：前端只传 uid + date，路径一律从 fortunes 行里的 card_path 取，
+# 绝不接收前端传来的文件路径；非图片后缀 / 超大文件一律拒绝。
+_CARD_MIMES = {
+    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".webp": "image/webp", ".gif": "image/gif",
+}
+_CARD_MAX_BYTES = 24 * 1024 * 1024
+
+
+def _card_path_of(row) -> str:
+    """卡路径权威来源同 _fortune_summary：行内列优先，payload 仅兼容旧数据。"""
+    return str(
+        (row or {}).get("card_path")
+        or ((row or {}).get("payload") or {}).get("card_path")
+        or ""
+    )
+
+
+def _card_image_core(store, uid: str, date: str, thumb: bool = False) -> dict:
+    """按 uid + 日期从库里定位图卡并读成 data URL 素材（可 JPEG 缩略）。"""
+    uid = str(uid or "").strip()
+    date = str(date or "").strip()
+    if not uid or len(uid) > 64 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        return err("参数不合法（需要 uid 与 YYYY-MM-DD 日期）")
+    try:
+        row = store.get_fortune(uid, date)
+    except Exception:
+        return err("读取签记录失败")
+    card = _card_path_of(row)
+    if not card:
+        return err("这条签没有生成图卡")
+    path = Path(card)
+    mime = _CARD_MIMES.get(path.suffix.lower())
+    if mime is None or not path.is_file():
+        return err("图卡文件不存在或格式不支持")
+    try:
+        if path.stat().st_size > _CARD_MAX_BYTES:
+            return err("图卡文件过大，暂不展示")
+        raw = path.read_bytes()
+    except OSError:
+        return err("读取图卡文件失败")
+    if thumb:
+        # 今日签文内嵌预览用小图，避免一张 1024x1536 PNG 占满桥接通道；
+        # Pillow 缺席或图片损坏时退回原图，不让预览整块失效。
+        try:
+            from PIL import Image
+
+            with Image.open(io.BytesIO(raw)) as img:
+                img.thumbnail((420, 840))
+                if img.mode not in ("RGB", "L"):
+                    img = img.convert("RGB")
+                buf = io.BytesIO()
+                img.save(buf, "JPEG", quality=82)
+                raw = buf.getvalue()
+                mime = "image/jpeg"
+        except Exception:
+            pass
+    return ok({"mime": mime, "data": base64.b64encode(raw).decode("ascii"),
+               "bytes": len(raw)})
 
 
 # ---------------------------------------------------------------------- #
@@ -632,6 +698,17 @@ async def h_records(plugin) -> dict:
     )
 
 
+async def h_card(plugin) -> dict:
+    """图卡原图/缩略图：uid + date 定位库内记录，回 base64（sandbox iframe 取图唯一路径）。"""
+    if plugin._store is None:
+        return err("插件未初始化完成")
+    thumb = str(_q("thumb", "") or "").strip().lower() in ("1", "true", "yes")
+    return await asyncio.to_thread(
+        _card_image_core, plugin._store,
+        _q("uid", ""), _q("date", ""), thumb,
+    )
+
+
 def _users_core(store, page=1, size=24, keyword: str = "", order: str = "last") -> dict:
     """抽过签的用户列表（头像/昵称/QQ/抽签天数/最近与首次日期），支持搜索与排序。
 
@@ -775,7 +852,12 @@ def _user_core(store, cfg_get, tz_name: str, uid: str, months: int = 3) -> dict:
         cursor = cursor.replace(day=1) - timedelta(days=1)
     calendar: list[dict] = []
     for pfx in reversed(prefixes):
-        calendar.extend(store.month_fortunes(uid, pfx))
+        for day in store.month_fortunes(uid, pfx):
+            # 日历格子要能点开图卡：带上 has_card，老 Store 实例没这字段时回落空
+            calendar.append({
+                "date": day["date"], "grade": day["grade"], "score": day["score"],
+                "has_card": bool(day.get("has_card") or day.get("card_path")),
+            })
 
     jobs = []
     for job in store.get_draw_jobs(uid, today)[-10:]:
@@ -991,6 +1073,7 @@ def register(plugin) -> None:
         ("/pushlog", h_push_log, ["GET"]),
         ("/pushhistory", h_push_history, ["GET"]),
         ("/records", h_records, ["GET"]),
+        ("/card", h_card, ["GET"]),
         ("/users", h_users, ["GET"]),
         ("/stats", h_stats, ["GET"]),
         ("/user", h_user, ["GET"]),

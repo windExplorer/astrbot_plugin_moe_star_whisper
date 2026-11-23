@@ -574,13 +574,17 @@ class Store:
         ]
 
     def month_fortunes(self, user_id: str, month_prefix: str) -> list[dict]:
-        """某月全部签记录（运势日历用）：date/grade/score，按日期升序。"""
+        """某月全部签记录（运势日历用）：date/grade/score/has_card，按日期升序。"""
         rows = self._db.execute(
-            "SELECT date, grade, score FROM fortunes"
+            "SELECT date, grade, score, card_path FROM fortunes"
             " WHERE user_id=? AND date LIKE ? ORDER BY date",
             (user_id, month_prefix + "%"),
         ).fetchall()
-        return [dict(r) for r in rows]
+        return [
+            {"date": r["date"], "grade": r["grade"], "score": r["score"],
+             "has_card": bool(str(r["card_path"] or ""))}
+            for r in rows
+        ]
 
     def last_nickname(self, user_id: str) -> str:
         """最近一次抽签用的昵称（日历等场景的身份展示；profiles.nickname 从未回填）。"""
