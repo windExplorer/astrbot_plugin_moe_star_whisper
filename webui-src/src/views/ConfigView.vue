@@ -151,9 +151,10 @@ const GROUP_META: { name: string; description: string; keys: string[] }[] = [
 
 // 条件字段（v1.10.0）：某些键只在该组配置取特定值时才需要填。
 // 「自定义字体」只在「字体选择 = 自定义」时出现——避免两个并列配置互相打架。
+// v1.15.5：bot_appearance_prompt_en 不再条件隐藏（避免「英文提示词却看不到字段」），
+// 仅通过 hint 说明它只在英文提示词时生效。
 const DEPENDS_ON: Record<string, { key: string; values: string[] }> = {
   card_font_path: { key: "card_font_style", values: ["custom"] },
-  bot_appearance_prompt_en: { key: "draw_prompt_lang", values: ["en"] },
 };
 
 function visible(key: string): boolean {

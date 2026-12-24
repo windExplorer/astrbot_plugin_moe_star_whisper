@@ -173,8 +173,8 @@ def main() -> int:
     for key in ("bot_appearance_prompt", "bot_appearance_prompt_en",
                 "bot_art_style", "draw_scene_mode", "draw_bot_scene_types"):
         check(f'"{key}"' in cfg_view, f"ConfigView 分区表缺少 {key}")
-    check('bot_appearance_prompt_en: { key: "draw_prompt_lang", values: ["en"] }' in cfg_view,
-          "英文外貌提示词应只在提示词语言=英文时显示")
+    check("bot_appearance_prompt_en:" not in cfg_view.split("const DEPENDS_ON", 1)[1].split("};", 1)[0],
+          "英文外貌提示词不应条件隐藏（v1.15.5 起始终可见，靠 hint 说明生效条件）")
     zip_ps1 = (ROOT / "build_zip.ps1").read_text(encoding="utf-8")
     check('"bot_art.py"' in zip_ps1, "build_zip.ps1 includeList 缺少 bot_art.py")
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
