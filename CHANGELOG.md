@@ -2,6 +2,13 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.15.6 (2026-12-24)
+
+内置负向提示词补全肢体畸变与水印排除（版本 v1.15.5 -> v1.15.6）。
+
+- **现象**：`BOT_NEGATIVE` 原有 `watermark`、`extra fingers`、`bad anatomy / deformed`，但缺显式的 `deformed limbs`、`extra toes`；旧牌面 `DEFAULT_DRAW_NEGATIVE` 完全没有肢体类标签。
+- **修复**：两套内置负向词统一补上 `deformed limbs / malformed limbs / extra limbs / missing limbs / extra fingers / fused fingers / extra toes / fused toes / bad anatomy / bad hands` 等，水印/签名/文字继续排除；`_conf_schema.json` 的开关说明同步更新，`tests/test_bot_art.py` 补标签守卫。
+
 ## v1.15.5 (2026-12-24)
 
 控制台「Bot 主题出图」分区里的 `bot_appearance_prompt_en` 不再条件隐藏（版本 v1.15.4 -> v1.15.5）。

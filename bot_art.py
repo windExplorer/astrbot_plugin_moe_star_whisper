@@ -364,7 +364,9 @@ BOT_NEGATIVE = (
     "2girls, multiple girls, extra people, group, "
     "text, letters, watermark, signature, logo, "
     "white border, blank margins, cropped, cut off, out of frame, "
-    "bad anatomy, bad hands, extra fingers, deformed, low quality, blurry"
+    "bad anatomy, bad hands, deformed, deformed limbs, malformed limbs, "
+    "extra limbs, missing limbs, extra fingers, fused fingers, missing fingers, "
+    "extra toes, fused toes, missing toes, mutated, low quality, blurry"
 )
 BOT_CARD_NEGATIVE = (
     BOT_NEGATIVE + ", uneven border, missing corners, cropped border, off-center card"

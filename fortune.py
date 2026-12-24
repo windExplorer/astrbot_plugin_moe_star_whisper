@@ -317,7 +317,9 @@ DEFAULT_DRAW_NEGATIVE = (
     "tilted, skewed, perspective, 3d card, "
     "drop shadow, cast shadow, shadow, floating card, "
     "text, letters, card name, roman numerals, card number, watermark, signature, "
-    "2girls, multiple girls, extra people"
+    "2girls, multiple girls, extra people, "
+    "bad anatomy, bad hands, deformed limbs, extra limbs, "
+    "extra fingers, extra toes"
 )
 DRAW_NEGATIVE_HINT_ZH = "画面中只有女性角色，禁止出现男性角色"
 # v1.10.4 起：边框完整可见、左右对称；v1.10.6 用户反馈后改成「画面铺满画布」——

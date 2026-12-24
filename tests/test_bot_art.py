@@ -104,6 +104,11 @@ def main() -> int:
     check("uneven border" not in bot_art.negative_prompt_for("selfie")
           and "uneven border" in bot_art.negative_prompt_for("card"),
           "仅卡牌场景额外约束牌框对称")
+    for tag in ("watermark", "deformed limbs", "extra fingers", "extra toes",
+                "extra limbs", "bad anatomy"):
+        check(tag in bot_art.BOT_NEGATIVE, f"bot 主题负向词缺少 {tag}")
+        check(tag in fortune.DEFAULT_DRAW_NEGATIVE, f"旧牌面负向词缺少 {tag}")
+    check("deformed" in bot_art.BOT_NEGATIVE, "bot 负向词应排除畸形")
 
     # 6) 引用消息 md5 候选提取
     class _Img:
