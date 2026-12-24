@@ -853,7 +853,8 @@ class StarWhisperPlugin(Star):
     # ---------- 萌绘底图联动（F23/D6/D11，契约见 PRD §7.6） ----------
 
     async def _llm_prompt_text(self, prompt: str, system_prompt: str,
-                               lang: str, event: AstrMessageEvent | None) -> str:
+                               lang: str, event: AstrMessageEvent | None,
+                               max_len: int = 400) -> str:
         """调用当前 LLM 写一句生图提示词并校验语言，失败返回空串。"""
         try:
             umo = getattr(event, "unified_msg_origin", None) if event is not None else None
@@ -869,7 +870,7 @@ class StarWhisperPlugin(Star):
                 text = "".join(
                     str(getattr(s, "text", "") or "") for s in resp.result_chain.chain
                 ).strip()
-            text = text.strip('`" \n')[:400]
+            text = text.strip('`" \n')[:max_len]
             if text and fortune.lang_matches(text, lang):
                 return text
             if text:
@@ -882,13 +883,56 @@ class StarWhisperPlugin(Star):
             )
         return ""
 
+    async def _bot_appearance_anchor(self, lang: str,
+                                     event: AstrMessageEvent | None = None) -> str:
+        """把配置的外貌锚点对齐到提示词语言（英文模式可手填英文锚点，或自动翻译并缓存）。
+
+        翻译结果按「原文 + 目标语言」的 hash 落 kv_cache：
+        * 同一份外貌每次出图用完全相同的英文标签，角色不会越画越跑偏；
+        * 改了外貌原文即换新 key，自动重新转换，无需手动清缓存；
+        * LLM 不可用/语言校验不过时回退原锚点并告警，不阻断出图。
+        """
+        raw = str(self._cfg("bot_appearance_prompt", "") or "").strip()
+        if not raw:
+            return bot_art.anchor_of("", lang)
+        if lang == "en":
+            override = str(self._cfg("bot_appearance_prompt_en", "") or "").strip()
+            if override:
+                return override[:600]
+        if not bot_art.needs_translation(raw, lang):
+            return raw[:600]
+        key = bot_art.appearance_cache_key(raw, lang)
+        try:
+            cached = self._store.get_cache(key) if self._store is not None else ""
+            if cached:
+                return cached
+        except Exception:
+            cached = ""
+        translated = await self._llm_prompt_text(
+            bot_art.appearance_translate_prompt(raw, lang),
+            bot_art.appearance_translate_system(lang),
+            lang, event, max_len=600,
+        )
+        if not translated:
+            logger.warning(
+                f"[{PLUGIN_NAME}] 外貌锚点转写为 {lang} 失败，暂用原文（可在配置里手填对应语言的外貌）"
+            )
+            return raw[:600]
+        translated = translated[:600]
+        try:
+            if self._store is not None:
+                self._store.set_cache(key, translated)
+        except Exception:
+            logger.warning(f"[{PLUGIN_NAME}] 外貌锚点翻译缓存写入失败\n{traceback.format_exc()}")
+        return translated
+
     async def _try_build_bot_prompt(self, scene: str, result: dict, seed: bytes,
                                     event: AstrMessageEvent | None = None):
         """Bot 主题生图提示词：外貌锚点硬前置 + LLM 只扩展场景（失败走本地兜底）。"""
         lang = str(self._cfg("draw_prompt_lang", "en"))
         fmt = str(self._cfg("draw_prompt_format", "tags"))
         style = bot_art.resolve_style(self._cfg("bot_art_style", "auto"), scene)
-        appearance = str(self._cfg("bot_appearance_prompt", "") or "")
+        appearance = await self._bot_appearance_anchor(lang, event)
         hour = fortune.now_in(str(self._cfg("timezone", "Asia/Shanghai"))).hour
         brief = bot_art.scene_brief(scene, style, result, lang, fmt, seed, hour)
         expansion = await self._llm_prompt_text(

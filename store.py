@@ -77,6 +77,11 @@ CREATE TABLE IF NOT EXISTS draw_jobs (
   sent_ts     INTEGER,             -- 发送时刻 Unix 秒（与 Reply.time 对齐）
   created_at  TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS kv_cache (
+  k         TEXT PRIMARY KEY,
+  v         TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS debug_history (
   uid     TEXT PRIMARY KEY,
   used_at TEXT NOT NULL
@@ -469,6 +474,20 @@ class Store:
         sql += " ORDER BY id DESC LIMIT 1"
         row = self._db.execute(sql, args).fetchone()
         return dict(row) if row else None
+
+    # ---------- 通用小缓存（外貌锚点翻译等，按内容 hash 自动失效） ----------
+
+    def get_cache(self, key: str) -> str:
+        row = self._db.execute("SELECT v FROM kv_cache WHERE k=?", (str(key),)).fetchone()
+        return str(row["v"]) if row else ""
+
+    def set_cache(self, key: str, value: str) -> None:
+        self._db.execute(
+            "INSERT INTO kv_cache (k, v, updated_at) VALUES (?,?,?)"
+            " ON CONFLICT(k) DO UPDATE SET v=excluded.v, updated_at=excluded.updated_at",
+            (str(key), str(value), datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+        )
+        self._db.commit()
 
     # ---------- 调试面板（M7.5） ----------
 

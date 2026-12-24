@@ -17,6 +17,52 @@ import hashlib
 import re
 from pathlib import Path
 
+
+def _cjk_count(text: str) -> int:
+    return sum(1 for c in str(text or "") if "\u4e00" <= c <= "\u9fff")
+
+
+def needs_translation(appearance: str, lang: str) -> bool:
+    """判断配置的外貌锚点是否需要按目标提示词语言转换。"""
+    text = str(appearance or "").strip()
+    if not text:
+        return False
+    cn = _cjk_count(text)
+    if lang == "en":
+        return cn > 0
+    en = sum(1 for c in text if c.isascii() and c.isalpha())
+    return cn == 0 and en >= 8
+
+
+def appearance_cache_key(appearance: str, lang: str) -> str:
+    """翻译缓存键：原文 + 目标语言的 sha256，改外貌即自动失效。"""
+    raw = f"{lang}|{appearance}".encode("utf-8")
+    return "bot_appearance:" + hashlib.sha256(raw).hexdigest()[:32]
+
+
+def appearance_translate_system(lang: str) -> str:
+    if lang == "en":
+        return ("You translate a character appearance description into English "
+                "image-generation tags. Preserve every detail exactly: hair color, "
+                "eye color, hairstyle, body type, outfit, accessories and markings. "
+                "Never invent or drop features. Output ONLY the translated tags, "
+                "no Chinese, no explanation.")
+    return ("你把一个角色的英文外貌标签改写成中文画面外貌描述，供文生图使用。"
+            "逐项保留发色、瞳色、发型、体型、服饰、配饰与特征，不新增、不省略；"
+            "只输出中文描述本身，不要解释。")
+
+
+def appearance_translate_prompt(appearance: str, lang: str) -> str:
+    text = str(appearance or "").strip()
+    if lang == "en":
+        return ("把下面的角色外貌描写改写成一行英文 Danbooru 风格标签，供文生图使用。"
+                "必须逐项保留发色、瞳色、发型、体型、服饰、配饰与特征，"
+                "不新增、不省略、不改写设定；只输出逗号分隔的英文小写标签，"
+                "不要中文、不要句子、不要解释：\n" + text)
+    return ("把下面的英文角色外貌标签改写成一段中文画面外貌描述，供文生图使用。"
+            "必须逐项保留发色、瞳色、发型、体型、服饰、配饰与特征，"
+            "不新增、不省略、不改写设定；只输出中文描述本身，不要解释：\n" + text)
+
 _HEX32 = re.compile(r"^[0-9a-f]{32}$")
 _MD5_MAX_BYTES = 24 * 1024 * 1024
 

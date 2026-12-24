@@ -131,7 +131,8 @@ const GROUP_META: { name: string; description: string; keys: string[] }[] = [
   {
     name: "Bot 主题出图",
     description: "Bot 外貌锚点与抽签底图场景（自拍 / 生活照 / 卡牌 / 写真 / 立绘 / 壁纸）",
-    keys: ["bot_appearance_prompt", "bot_art_style", "draw_scene_mode", "draw_bot_scene_types"],
+    keys: ["bot_appearance_prompt", "bot_appearance_prompt_en", "bot_art_style",
+      "draw_scene_mode", "draw_bot_scene_types"],
   },
   {
     name: "星尘经济",
@@ -152,6 +153,7 @@ const GROUP_META: { name: string; description: string; keys: string[] }[] = [
 // 「自定义字体」只在「字体选择 = 自定义」时出现——避免两个并列配置互相打架。
 const DEPENDS_ON: Record<string, { key: string; values: string[] }> = {
   card_font_path: { key: "card_font_style", values: ["custom"] },
+  bot_appearance_prompt_en: { key: "draw_prompt_lang", values: ["en"] },
 };
 
 function visible(key: string): boolean {

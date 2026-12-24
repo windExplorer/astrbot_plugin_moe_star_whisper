@@ -79,6 +79,24 @@ def main() -> int:
     check(not any("\u4e00" <= c <= "\u9fff" for c in expansion),
           "英文兜底的扩展部分不应混入中文（外貌锚点由用户自填，不参与语言校验）")
 
+    # 4b) 外貌锚点语言对齐与缓存键
+    check(bot_art.needs_translation(appearance, "en"), "中文外貌 + 英文提示词应触发转写")
+    check(not bot_art.needs_translation("silver hair, ice blue eyes", "en"),
+          "已是英文标签不应重复转写")
+    check(bot_art.needs_translation("silver hair, ice blue eyes", "zh"),
+          "英文外貌 + 中文提示词应触发汉化")
+    check(not bot_art.needs_translation(appearance, "zh"), "中文外貌 + 中文提示词无需转写")
+    check(bot_art.appearance_cache_key(appearance, "en")
+          == bot_art.appearance_cache_key(appearance, "en"), "同外貌同语言缓存键应稳定")
+    check(bot_art.appearance_cache_key(appearance, "en")
+          != bot_art.appearance_cache_key(appearance + "，戴星形发夹", "en"),
+          "改动外貌后缓存键应变化")
+    check("Danbooru" in bot_art.appearance_translate_prompt(appearance, "en")
+          and appearance in bot_art.appearance_translate_prompt(appearance, "en"),
+          "转写提示词应带原文与英文标签要求")
+    check("no Chinese" in bot_art.appearance_translate_system("en"),
+          "英文转写系统提示词应禁止中文输出")
+
     # 5) 负向提示词：不能沿用旧牌面那套「排除边框/牌名」
     check("roman numerals" not in bot_art.BOT_NEGATIVE
           and "card name" not in bot_art.BOT_NEGATIVE,
@@ -135,18 +153,28 @@ def main() -> int:
               "应按引用时刻 + 群 + 本人兜底定位")
         check((store.latest_draw_job("10001") or {}).get("id") == jid,
               "latest_draw_job 应返回本人最近一次成功出图")
+        ck = bot_art.appearance_cache_key(appearance, "en")
+        check(store.get_cache(ck) == "", "新缓存键应为空")
+        store.set_cache(ck, "silver hair, ice blue eyes")
+        check(store.get_cache(ck) == "silver hair, ice blue eyes", "kv_cache 应可读写")
+        store.set_cache(ck, "long silver hair, ice blue eyes")
+        check(store.get_cache(ck) == "long silver hair, ice blue eyes",
+              "kv_cache 同键应覆盖（改外貌后新值生效）")
         store.close()
 
     # 8) 配置 / 前端分区 / 打包清单 / 结构守卫
     schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
-    for key in ("bot_appearance_prompt", "bot_art_style", "draw_scene_mode",
-                "draw_bot_scene_types"):
+    for key in ("bot_appearance_prompt", "bot_appearance_prompt_en", "bot_art_style",
+                "draw_scene_mode", "draw_bot_scene_types"):
         check(key in schema, f"_conf_schema.json 缺少 {key}")
     check(schema["draw_scene_mode"]["default"] == "bot", "抽签底图默认应为 Bot 主题")
     check(schema["bot_art_style"]["default"] == "auto", "画风默认应为按类型自动")
     cfg_view = (ROOT / "webui-src" / "src" / "views" / "ConfigView.vue").read_text(encoding="utf-8")
-    for key in ("bot_appearance_prompt", "bot_art_style", "draw_scene_mode", "draw_bot_scene_types"):
+    for key in ("bot_appearance_prompt", "bot_appearance_prompt_en",
+                "bot_art_style", "draw_scene_mode", "draw_bot_scene_types"):
         check(f'"{key}"' in cfg_view, f"ConfigView 分区表缺少 {key}")
+    check('bot_appearance_prompt_en: { key: "draw_prompt_lang", values: ["en"] }' in cfg_view,
+          "英文外貌提示词应只在提示词语言=英文时显示")
     zip_ps1 = (ROOT / "build_zip.ps1").read_text(encoding="utf-8")
     check('"bot_art.py"' in zip_ps1, "build_zip.ps1 includeList 缺少 bot_art.py")
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -154,6 +182,10 @@ def main() -> int:
     check('"/星语原图"' in main_src, "帮助图缺少 /星语原图")
     check('"bot_art"' in main_src.split("def _reload_modules(self):", 1)[1].split("def initialize", 1)[0],
           "热重载列表缺少 bot_art")
+    check("async def _bot_appearance_anchor" in main_src
+          and "bot_art.appearance_cache_key" in main_src
+          and 'self._store.get_cache(key)' in main_src,
+          "main.py 缺少外貌锚点语言对齐与缓存逻辑")
 
     if FAILED:
         print(f"\n{len(FAILED)} 项失败")

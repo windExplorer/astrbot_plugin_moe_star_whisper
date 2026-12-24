@@ -2,6 +2,14 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.15.4 (2026-12-24)
+
+外貌锚点按提示词语言自动对齐：英文提示词不再把中文外貌原样塞进绘图提示词（版本 v1.15.3 -> v1.15.4）。
+
+- **现象**：`draw_prompt_lang=en` 时，`bot_appearance_prompt` 里写的中文外貌被原样硬拼进英文提示词，英文底模读不懂且触发语言混杂。
+- **方案**：两条路任选——① 新增 `bot_appearance_prompt_en`（仅提示词语言=英文时显示），直接填英文外貌标签最稳、零翻译消耗；② 留空则由 LLM 把中文外貌逐项转写成英文 Danbooru 标签（不新增/不省略特征），结果按「原文 + 目标语言」sha256 存入 `kv_cache`，后续出图复用同一份英语锚点，角色一致且只翻译一次；改外貌原文即换新 key 自动重转。对称支持英文外貌 + 中文提示词；LLM 失败回退原锚点并告警，不阻断出图。
+- **存储**：`store.py` 新增 `kv_cache` 表与 `get_cache/set_cache`；`bot_art.py` 补 `needs_translation / appearance_cache_key / appearance_translate_*`；`tests/test_bot_art.py` 补转写与缓存守卫，全量 13 项测试通过。
+
 ## v1.15.3 (2026-12-24)
 
 新增「群内免斜杠指令」开关 `command_no_prefix`（默认关，版本 v1.15.2 -> v1.15.3）。
