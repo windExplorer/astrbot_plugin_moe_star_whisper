@@ -76,6 +76,7 @@ if (-not $version) {
 #     their directory entries (see the zip section), so adding one is enough.
 $includeList = @(
     "main.py",
+    "bot_art.py",
     "fortune.py",
     "lexicon.py",
     "lunar.py",

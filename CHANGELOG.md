@@ -2,6 +2,17 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.15.0 (2026-12-24)
+
+**抽签 AI 底图从「固定占卜牌面」扩展为「Bot 主题图库」，并支持引用星语卡片单独取回底图原图**（版本 v1.14.0 -> v1.15.0）。
+
+- **需求（用户）**：原先只能固定出塔罗/神谕卡牌面，希望能出 bot 的自拍照、生活照、卡牌图、写真、立绘、壁纸等；可配置 bot 外貌提示词，实际出图围绕 bot 扩展；另加「引用星语卡片」指令单独获取底图原图。
+- **设计口径**：不读取 AstrBot 人格人设，只认配置里的 `bot_appearance_prompt`；外貌锚点**硬前置且不交给 LLM 改写**，LLM 只围绕 bot 扩展姿态/服装/场景/镜头/光影/氛围，并按当日吉凶、幸运色、月相与真实时段收窄光线。默认 `draw_scene_mode=bot`，可切回 `tarot`（旧牌面）或 `mixed`（各约一半）；`bot_art_style=auto` 时自拍/生活照/写真偏写实、卡牌/立绘/壁纸偏动漫，也可强制统一。
+- **实现**：新增 `bot_art.py`（场景表、别名归一、确定性选场景、画风/尺寸解析、LLM 简报与本地兜底、bot 专用负向提示词、引用消息 md5 候选提取）；`main.py` 的 `_try_draw_background` 按场景透传 16 对齐尺寸与负向词，补出图/重绘沿用同一场景种子保持画面类型稳定；`store.py` 的 `draw_jobs` 补 `scene / card_md5 / image_md5 / group_id / sent_ts` 列（旧库自动迁移），统一由 `_record_draw_job` 落库。
+- **`/星语原图`**：引用 bot 发出的星语卡片 + 该指令即可单独拿回 AI 底图原图（不含卡面文字与排版）。按「引用图 md5 → 引用时刻+群+本人 → 本人最近一次成功出图」三级定位，兼容平台未回填 `Reply.chain` 的情况；直发图片不套卡。
+- **配置与控制台**：`_conf_schema.json` 新增 4 键并同步进 `ConfigView.vue`「Bot 主题出图」分区；`webui_api.py` 的 `draw_jobs` 带出 `scene`。新增 `build_zip.ps1` includeList 与 `main.py` 热重载列表项 `bot_art.py`。
+- **验证**：新增 `tests/test_bot_art.py`（场景归一/确定性/画风/尺寸/锚点硬前置/英文色名映射/负向词/md5 候选/旧库迁移与三级反查/配置与打包守卫），与 `test_main_structure.py`、`test_config_schema.py`、`test_store.py` 全过。
+
 ## v1.14.0 (2026-11-23)
 
 控制台可以直接看抽到的签卡了（版本 v1.13.2 -> v1.14.0）。

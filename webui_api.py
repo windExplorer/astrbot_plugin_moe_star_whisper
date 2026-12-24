@@ -213,6 +213,7 @@ def _debug_state_core(store, cfg_get, uid: str, date: str) -> dict:
             "workflow": job.get("workflow") or "",
             "error": (job.get("error") or "")[:120],
             "duration_ms": job.get("duration_ms"),
+            "scene": job.get("scene") or "tarot",
             "image_path": job.get("image_path") or "",
         })
     return ok({
@@ -867,6 +868,7 @@ def _user_core(store, cfg_get, tz_name: str, uid: str, months: int = 3) -> dict:
             "workflow": job.get("workflow") or "",
             "error": (job.get("error") or "")[:120],
             "duration_ms": job.get("duration_ms"),
+            "scene": job.get("scene") or "tarot",
             "image_path": job.get("image_path") or "",
         })
     return ok({

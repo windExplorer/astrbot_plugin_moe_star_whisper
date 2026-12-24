@@ -293,8 +293,8 @@ def main() -> int:
           "卡片主色要跟本群种子走（每群配色不同，一眼看出不是同一张图）")
 
     # v1.10.17：历法块（农历 / 节气 / 节日）——数据来自自带 lunar.py，节日走词库两条路
-    check("from . import fortune, lexicon, lunar, store" in src,
-          "main.py 必须以相对导入引入 lunar（包内模块）")
+    check("from . import bot_art, fortune, lexicon, lunar, store" in src,
+          "main.py 必须以相对导入引入 lunar / bot_art（包内模块）")
     check(bool(m) and '"lunar"' in m.group(1),
           "_reload_modules 必须带上 lunar（否则热更上来的实例用的是旧模块）")
     check("lunar.describe(today)" in pub_body,

@@ -171,9 +171,38 @@
   },
   "draw_llm_prompt": {
     "description": "封面图提示词模板",
-    "hint": "让 LLM 写生图提示词的指令模板，{facts} 会替换为当日运势事实。留空用内置模板（已按语言/形式约束）",
+    "hint": "仅「占卜牌面」模式生效：让 LLM 写生图提示词的指令模板，{facts} 会替换为当日运势事实。留空用内置模板（已按语言/形式约束）；Bot 主题模式使用自带的场景扩写简报",
     "type": "text",
     "default": ""
+  },
+  "bot_appearance_prompt": {
+    "description": "Bot 外貌提示词",
+    "hint": "Bot 出镜时的固定外貌锚点，建议写清发色/瞳色/发型/体型/标志性服饰，并按「封面图提示词语言」写（英文标签或中文描述均可）。每次出图都会原样硬拼在提示词最前面，不交给 LLM 改写，保证同一张脸；绝不读取 AstrBot 人格人设。留空则回落通用单人少女锚点",
+    "type": "text",
+    "default": ""
+  },
+  "bot_art_style": {
+    "description": "Bot 出图画风",
+    "hint": "「按类型自动」时自拍/生活照/写真走写实摄影，卡牌/立绘/壁纸走动漫；也可以强制统一成动漫或写实",
+    "type": "string",
+    "options": ["auto", "anime", "realistic"],
+    "labels": ["按类型自动", "动漫", "写实"],
+    "default": "auto"
+  },
+  "draw_scene_mode": {
+    "description": "抽签底图模式",
+    "hint": "「Bot 主题」：每日抽签底图从下方场景池按日期+用户确定性挑一类，围绕 Bot 本人扩展（自拍/生活照/卡牌/写真/立绘/壁纸），不再固定是牌面；「占卜牌面」：回退旧版塔罗/神谕卡画面；「混合」：两类各约一半。底图仍合成在运势卡中，可引用卡片用 /星语原图 单独取回原图",
+    "type": "string",
+    "options": ["bot", "tarot", "mixed"],
+    "labels": ["Bot 主题", "占卜牌面（旧版）", "Bot 与牌面混合"],
+    "default": "bot"
+  },
+  "draw_bot_scene_types": {
+    "description": "Bot 场景池",
+    "hint": "逗号分隔，留空用全部六类。可选：自拍、生活照、卡牌、写真、立绘、壁纸（也支持对应英文 selfie/life/card/portrait/standing/wallpaper）；每日按种子从中挑一类，重复项自动忽略",
+    "type": "list",
+    "items": {"type": "string"},
+    "default": ["自拍", "生活照", "卡牌", "写真", "立绘", "壁纸"]
   },
   "draw_negative_enabled": {
     "description": "启用负面提示词",

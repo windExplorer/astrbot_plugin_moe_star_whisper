@@ -14,12 +14,12 @@ from pathlib import Path
 from astrbot.api.event import filter, AstrMessageEvent
 from astrbot.api.star import Context, Star, StarTools, register
 from astrbot.api import logger
-from astrbot.api.message_components import At, Image, Plain
+from astrbot.api.message_components import At, Image, Plain, Reply
 from astrbot.core.config.astrbot_config import AstrBotConfig
 from astrbot.core.message.message_event_result import MessageChain
 import aiohttp
 
-from . import fortune, lexicon, lunar, store
+from . import bot_art, fortune, lexicon, lunar, store
 
 PLUGIN_NAME = "astrbot_plugin_moe_star_whisper"
 
@@ -202,7 +202,7 @@ class StarWhisperPlugin(Star):
         """
         pkg = __package__
         # v1.11.10：card 也要重载（卡面样式改动此前热更后一直是旧代码）
-        for name in ("lexicon", "lunar", "card", "fortune", "store", "webui_api"):
+        for name in ("lexicon", "lunar", "card", "bot_art", "fortune", "store", "webui_api"):
             mod = sys.modules.get(f"{pkg}.{name}")
             if mod is not None:
                 try:
@@ -750,11 +750,7 @@ class StarWhisperPlugin(Star):
                 nickname=str(existing.get("nickname") or ""),
                 avatar_bytes=avatar_bytes, bg_image=bg_path,
             )
-        job["card_path"] = card_path or ""
-        try:
-            self._store.record_draw_job(uid, date, **job)
-        except Exception:
-            logger.error(f"[{PLUGIN_NAME}] draw_jobs 落库失败\n{traceback.format_exc()}")
+        self._record_draw_job(uid, date, job, card_path)
         if card_path:
             try:
                 self._store.set_card_path(uid, date, card_path)
@@ -824,8 +820,57 @@ class StarWhisperPlugin(Star):
 
     # ---------- 萌绘底图联动（F23/D6/D11，契约见 PRD §7.6） ----------
 
-    async def _try_build_image_prompt(self, result: dict, event: AstrMessageEvent | None = None):
-        """生图提示词：LLM 生成（受语言/形式约束）→ 失败回退本地模板（PRD §7.6-4）。"""
+    async def _llm_prompt_text(self, prompt: str, system_prompt: str,
+                               lang: str, event: AstrMessageEvent | None) -> str:
+        """调用当前 LLM 写一句生图提示词并校验语言，失败返回空串。"""
+        try:
+            umo = getattr(event, "unified_msg_origin", None) if event is not None else None
+            provider = self.context.get_using_provider(umo)
+            if provider is None:
+                return ""
+            resp = await asyncio.wait_for(
+                provider.text_chat(prompt=prompt, system_prompt=system_prompt),
+                timeout=20,
+            )
+            text = str(getattr(resp, "completion_text", "") or "").strip()
+            if not text and getattr(resp, "result_chain", None) is not None:
+                text = "".join(
+                    str(getattr(s, "text", "") or "") for s in resp.result_chain.chain
+                ).strip()
+            text = text.strip('`" \n')[:400]
+            if text and fortune.lang_matches(text, lang):
+                return text
+            if text:
+                logger.warning(
+                    f"[{PLUGIN_NAME}] 封面图提示词语言不符合配置（{lang}），回退本地模板"
+                )
+        except Exception:
+            logger.error(
+                f"[{PLUGIN_NAME}] 封面图提示词 LLM 生成失败，改用本地模板\n{traceback.format_exc()}"
+            )
+        return ""
+
+    async def _try_build_bot_prompt(self, scene: str, result: dict, seed: bytes,
+                                    event: AstrMessageEvent | None = None):
+        """Bot 主题生图提示词：外貌锚点硬前置 + LLM 只扩展场景（失败走本地兜底）。"""
+        lang = str(self._cfg("draw_prompt_lang", "en"))
+        fmt = str(self._cfg("draw_prompt_format", "tags"))
+        style = bot_art.resolve_style(self._cfg("bot_art_style", "auto"), scene)
+        appearance = str(self._cfg("bot_appearance_prompt", "") or "")
+        hour = fortune.now_in(str(self._cfg("timezone", "Asia/Shanghai"))).hour
+        brief = bot_art.scene_brief(scene, style, result, lang, fmt, seed, hour)
+        expansion = await self._llm_prompt_text(
+            brief, bot_art.bot_system_hint(lang, scene, style), lang, event
+        )
+        if expansion:
+            return bot_art.compose_bot_prompt(appearance, expansion, lang, fmt), brief
+        return bot_art.local_bot_prompt(scene, style, appearance, result, lang, fmt, seed, hour), brief
+
+    async def _try_build_image_prompt(self, result: dict, event: AstrMessageEvent | None = None,
+                                      scene: str = "tarot", seed: bytes = b""):
+        """生图提示词：按场景分派 Bot 主题 / 旧塔罗牌面，LLM → 本地兜底（PRD §7.6-4）。"""
+        if scene in bot_art.SCENES:
+            return await self._try_build_bot_prompt(scene, result, seed or b"bot", event)
         lang = str(self._cfg("draw_prompt_lang", "en"))
         fmt = str(self._cfg("draw_prompt_format", "tags"))
         template = str(
@@ -837,30 +882,11 @@ class StarWhisperPlugin(Star):
         prompt = template.replace(
             "{facts}", fortune.llm_facts(result, visual_lang=visual_lang)
         )
-        try:
-            umo = getattr(event, "unified_msg_origin", None) if event is not None else None
-            provider = self.context.get_using_provider(umo)
-            if provider is not None:
-                resp = await asyncio.wait_for(
-                    provider.text_chat(prompt=prompt, system_prompt=fortune.draw_system_hint(lang)),
-                    timeout=20,
-                )
-                text = str(getattr(resp, "completion_text", "") or "").strip()
-                if not text and getattr(resp, "result_chain", None) is not None:
-                    text = "".join(
-                        str(getattr(s, "text", "") or "") for s in resp.result_chain.chain
-                    ).strip()
-                if text:
-                    text = text.strip('`" \n')[:300]
-                    if fortune.lang_matches(text, lang):
-                        return text, template
-                    logger.warning(
-                        f"[{PLUGIN_NAME}] 封面图提示词语言不符合配置（{lang}），回退本地模板"
-                    )
-        except Exception:
-            logger.error(
-                f"[{PLUGIN_NAME}] 封面图提示词 LLM 生成失败，改用本地模板\n{traceback.format_exc()}"
-            )
+        text = await self._llm_prompt_text(
+            prompt, fortune.draw_system_hint(lang), lang, event
+        )
+        if text:
+            return text, template
         return fortune.local_draw_prompt(result, lang, fmt), template
 
     async def _try_draw_background(self, event: AstrMessageEvent, result: dict,
@@ -881,6 +907,13 @@ class StarWhisperPlugin(Star):
         """
         if not bool(self._cfg("draw_enabled", False)):
             return None, None
+        # 场景种子与出图种子分开：同一签补出图/重绘时场景不变，但换签（nonce 变）会换场景
+        scene_seed = fortune.derive_seed(date, uid, salt, 97)
+        scene = bot_art.pick_scene(
+            scene_seed,
+            self._cfg("draw_bot_scene_types", bot_art.DEFAULT_SCENE_TYPES),
+            self._cfg("draw_scene_mode", "bot"),
+        )
         job = {
             "workflow": str(self._cfg("draw_workflow", "") or ""),
             "prompt_lang": str(self._cfg("draw_prompt_lang", "en")),
@@ -891,6 +924,11 @@ class StarWhisperPlugin(Star):
             "error": "",
             "duration_ms": 0,
             "image_path": "",
+            "scene": scene,
+            "card_md5": "",
+            "image_md5": "",
+            "group_id": "" if event.is_private_chat() else str(event.get_group_id() or ""),
+            "sent_ts": int(time.time()),
         }
         try:
             manager = self.context.get_llm_tool_manager()
@@ -904,27 +942,37 @@ class StarWhisperPlugin(Star):
             job["status"] = "skipped_no_anima"
             return None, job
 
-        image_prompt, llm_prompt = await self._try_build_image_prompt(result, event)
+        image_prompt, llm_prompt = await self._try_build_image_prompt(
+            result, event, scene=scene, seed=scene_seed
+        )
         job["image_prompt"] = image_prompt
         job["llm_prompt"] = llm_prompt
         seed_int = int.from_bytes(
             fortune.derive_seed(date, uid, salt, 0)[:8], "big"
         ) % (2 ** 31)
+        if scene in bot_art.SCENES:
+            w, h = bot_art.scene_size(
+                scene, int(self._cfg("card_width", 700)), int(self._cfg("card_height", 1200))
+            )
+        else:
+            w, h = int(self._cfg("card_width", 700)), int(self._cfg("card_height", 1200))
         kwargs = dict(
             prompt=image_prompt,
             # 自己的标识（萌绘日志/审计用）+ 显式声明「路径给我、图我发」
             source="萌萌星语",
             external=True,
             seed=seed_int,
-            width=int(self._cfg("card_width", 700)),
-            height=int(self._cfg("card_height", 1200)),
+            width=w,
+            height=h,
         )
         if job["workflow"]:
             kwargs["workflow"] = job["workflow"]
         # v1.8.6：配置留空时用内置负向提示词兜底（排除男性角色），填写则整体覆盖；
         # v1.10.7：「启用负面提示词」关闭时完全不传（含内置兜底），全权交给用户工作流
         if bool(self._cfg("draw_negative_enabled", True)):
-            negative = str(self._cfg("draw_negative_prompt", "") or "") or fortune.DEFAULT_DRAW_NEGATIVE
+            builtin = (bot_art.negative_prompt_for(scene) if scene in bot_art.SCENES
+                       else fortune.DEFAULT_DRAW_NEGATIVE)
+            negative = str(self._cfg("draw_negative_prompt", "") or "") or builtin
             if negative:
                 kwargs["negative_prompt"] = negative
         # 萌绘 v7.7.46+：静默生图（不发过程消息）与提示词透传（跳过其 LLM 处理/翻译）
@@ -944,6 +992,7 @@ class StarWhisperPlugin(Star):
             if paths and Path(paths[0]).exists():
                 job["status"] = "ok"
                 job["image_path"] = paths[0]
+                job["image_md5"] = bot_art.md5_of_file(paths[0])
                 return paths[0], job
             job["error"] = f"响应中无有效图片路径: {str(raw)[:200]}"
             # v1.10.23：出图失败要**打日志**。以前只写进 draw_jobs（控制台看得到），
@@ -966,6 +1015,16 @@ class StarWhisperPlugin(Star):
             job["error"] = str(e)[:200]
             logger.warning(f"[{PLUGIN_NAME}] 萌绘出图异常，已回落幸运色底图：{job['error']}")
             return None, job
+
+    def _record_draw_job(self, uid: str, date: str, job: dict, card_path: str) -> None:
+        """落库绘图任务，并补齐合成卡 md5 / 发送时刻，供「引用卡片取底图原图」反查。"""
+        job["card_path"] = card_path or ""
+        job["card_md5"] = bot_art.md5_of_file(card_path) if card_path else ""
+        job["sent_ts"] = int(time.time())
+        try:
+            self._store.record_draw_job(uid, date, **job)
+        except Exception:
+            logger.error(f"[{PLUGIN_NAME}] draw_jobs 落库失败\n{traceback.format_exc()}")
 
     def _roll_daily(self, uid: str, date: str, salt: str, profile: dict,
                     nonce=None, streak=None) -> dict:
@@ -2073,11 +2132,7 @@ class StarWhisperPlugin(Star):
                 bg_path, job = await self._try_draw_background(event, result, uid, date, salt)
                 card_path = await self._render_card_async(result, uid, nickname, avatar_bytes, bg_image=bg_path)
                 if job is not None:
-                    job["card_path"] = card_path or ""
-                    try:
-                        self._store.record_draw_job(uid, date, **job)
-                    except Exception:
-                        logger.error(f"[{PLUGIN_NAME}] draw_jobs 落库失败\n{traceback.format_exc()}")
+                    self._record_draw_job(uid, date, job, card_path)
                     if job.get("status") in ("timeout", "error", "skipped_no_anima"):
                         bg_fail_hint = str(self._cfg("draw_fail_hint", "") or "")
 
@@ -2111,6 +2166,64 @@ class StarWhisperPlugin(Star):
         # yield 必须放在闸外：async generator 的 finally 要等消费者继续迭代才执行，
         # 若把结果 yield 写在 try 里，in-flight 标记会滞留到下一次请求之后。
         yield event.chain_result(comps)
+
+    async def _md5_of_url(self, url: str) -> str:
+        """拉取引用消息里的网络图片算 md5（限 24MB / 6s），失败返回空串。"""
+        try:
+            async with aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=6)
+            ) as sess:
+                async with sess.get(url) as resp:
+                    if resp.status != 200:
+                        return ""
+                    data = await resp.content.read(24 * 1024 * 1024 + 1)
+                    if len(data) > 24 * 1024 * 1024:
+                        return ""
+                    return bot_art.md5_of_bytes(data)
+        except Exception:
+            return ""
+
+    @filter.command("星语原图", alias={"运势原图", "星语底图", "底图原图"})
+    async def original_image_cmd(self, event: AstrMessageEvent):
+        """引用星语卡片，单独取回它的 AI 底图原图（不含卡面文字与排版）"""
+        if self._store is None:
+            yield event.plain_result("星语者还没整理好星盘（插件未初始化完成），稍后再试～")
+            return
+        uid = str(event.get_sender_id() or "").strip()
+        gid = "" if event.is_private_chat() else str(event.get_group_id() or "")
+        reply = next((m for m in (event.get_messages() or []) if isinstance(m, Reply)), None)
+        job = None
+        if reply is not None:
+            candidates = bot_art.quote_md5_candidates(getattr(reply, "chain", None) or [])
+            resolved = []
+            try:  # AstrBot 内置引用解析：平台没回填 Reply.chain 时靠 get_msg 补
+                from astrbot.core.utils.quoted_message_parser import extract_quoted_message_images
+                resolved = await extract_quoted_message_images(event, reply) or []
+            except Exception:
+                pass
+            candidates.extend(bot_art.quote_md5_candidates([], resolved))
+            for ref in resolved:
+                if isinstance(ref, str) and ref.startswith(("http://", "https://")):
+                    d = await self._md5_of_url(ref)
+                    if d:
+                        candidates.append(d)
+            for md5 in candidates:
+                job = self._store.find_draw_job_by_md5(md5)
+                if job:
+                    break
+            if job is None:  # 无 md5 命中时按引用时刻 + 群 + 本人兜底
+                job = self._store.find_draw_job_near(
+                    getattr(reply, "time", 0) or 0, gid, uid
+                )
+        if job is None:  # 最后兜底：本人最近一次成功出图
+            job = self._store.latest_draw_job(user_id=uid)
+        path = str((job or {}).get("image_path") or "")
+        if not path or not Path(path).exists():
+            yield event.plain_result(
+                "没找到对应的 AI 底图原图。请开启「AI 封面图」后，引用 bot 发的星语卡片再发 /星语原图～"
+            )
+            return
+        yield event.image_result(path)
 
     @filter.command("星语榜", alias={"运势榜"})
     async def rank_cmd(self, event: AstrMessageEvent):
@@ -2711,11 +2824,7 @@ class StarWhisperPlugin(Star):
                     bg_image=bg_path,
                 )
                 if job is not None:
-                    job["card_path"] = card_path or ""
-                    try:
-                        self._store.record_draw_job(uid, date, **job)
-                    except Exception:
-                        logger.error(f"[{PLUGIN_NAME}] draw_jobs 落库失败\n{traceback.format_exc()}")
+                    self._record_draw_job(uid, date, job, card_path)
                     if job.get("status") in ("timeout", "error", "skipped_no_anima"):
                         bg_fail_hint = str(self._cfg("draw_fail_hint", "") or "")
             self._store.update_fortune_payload(uid, date, new_result, card_path or "")
@@ -3131,6 +3240,7 @@ class StarWhisperPlugin(Star):
                 ("/星语星象", "今日星象卡：农历/节气/节日 · 月相 · 本群宜忌/幸运/昨日摘要"
                               "（与每日推送同一份，不发 @）"),
                 ("/星语日历 [月份]", "当月运势日历：每日吉凶与分数"),
+                ("/星语原图", "引用星语卡片，单独取回 AI 底图原图"),
                 ("/星语帮助", "查看本帮助图"),
             ]),
             ("群内排行", [

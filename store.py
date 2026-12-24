@@ -70,6 +70,11 @@ CREATE TABLE IF NOT EXISTS draw_jobs (
   duration_ms INTEGER,
   image_path  TEXT,
   card_path   TEXT,
+  scene       TEXT,                -- bot 场景 key（selfie/life/card/portrait/standing/wallpaper）或 tarot
+  card_md5    TEXT,                -- 合成卡文件 md5，供「引用卡片取底图原图」精确定位
+  image_md5   TEXT,                -- AI 底图原图 md5
+  group_id    TEXT,                -- 发送所在群（时间戳兜底定位用）
+  sent_ts     INTEGER,             -- 发送时刻 Unix 秒（与 Reply.time 对齐）
   created_at  TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS debug_history (
@@ -144,6 +149,11 @@ class Store:
                 "ALTER TABLE fortunes ADD COLUMN platform TEXT",
                 "ALTER TABLE profiles ADD COLUMN seed_date TEXT",
                 "ALTER TABLE profiles ADD COLUMN seed_nonce INTEGER DEFAULT 0",
+                "ALTER TABLE draw_jobs ADD COLUMN scene TEXT",
+                "ALTER TABLE draw_jobs ADD COLUMN card_md5 TEXT",
+                "ALTER TABLE draw_jobs ADD COLUMN image_md5 TEXT",
+                "ALTER TABLE draw_jobs ADD COLUMN group_id TEXT",
+                "ALTER TABLE draw_jobs ADD COLUMN sent_ts INTEGER",
             ):
                 try:
                     self._db.execute(stmt)
@@ -381,16 +391,23 @@ class Store:
         duration_ms: int = 0,
         image_path: str = "",
         card_path: str = "",
+        scene: str = "",
+        card_md5: str = "",
+        image_md5: str = "",
+        group_id: str = "",
+        sent_ts: int = 0,
     ) -> int:
         """绘图任务全链路落库（D6/D7），返回 job id。"""
         cur = self._db.execute(
             "INSERT INTO draw_jobs (user_id, date, workflow, prompt_lang, prompt_fmt,"
             " image_prompt, llm_prompt, status, error, duration_ms, image_path,"
-            " card_path, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " card_path, scene, card_md5, image_md5, group_id, sent_ts, created_at)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 user_id, date, workflow, prompt_lang, prompt_fmt,
                 image_prompt, llm_prompt, status, error, int(duration_ms),
-                image_path, card_path,
+                image_path, card_path, scene, card_md5, image_md5, group_id,
+                int(sent_ts or 0),
                 datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             ),
         )
@@ -403,6 +420,55 @@ class Store:
             (user_id, date),
         ).fetchall()
         return [dict(r) for r in rows]
+
+    # ---------- 引用星语卡片 → 定位底图原图 ----------
+
+    def find_draw_job_by_md5(self, md5: str) -> dict | None:
+        """按合成卡 / 底图原图的 md5 精确反查绘图任务。"""
+        key = str(md5 or "").strip().lower()
+        if not key:
+            return None
+        row = self._db.execute(
+            "SELECT * FROM draw_jobs WHERE status='ok' AND image_path!=''"
+            " AND (card_md5=? OR image_md5=?) ORDER BY id DESC LIMIT 1",
+            (key, key),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def find_draw_job_near(self, ts: int, group_id: str = "", user_id: str = "",
+                           window: int = 600) -> dict | None:
+        """按被引用消息的发送时刻 + 群号 + 本人优先兜底定位（无 md5 命中时）。"""
+        try:
+            ts = int(ts or 0)
+        except (TypeError, ValueError):
+            ts = 0
+        if ts <= 0:
+            return None
+        gid = str(group_id or "")
+        uid = str(user_id or "")
+        rows = self._db.execute(
+            "SELECT * FROM draw_jobs WHERE status='ok' AND image_path!=''"
+            " AND sent_ts BETWEEN ? AND ?"
+            " ORDER BY (CASE WHEN user_id=? THEN 0 ELSE 1 END),"
+            " (CASE WHEN group_id=? THEN 0 ELSE 1 END), ABS(sent_ts - ?), id DESC"
+            " LIMIT 1",
+            (ts - window, ts + window, uid, gid, ts),
+        ).fetchall()
+        return dict(rows[0]) if rows else None
+
+    def latest_draw_job(self, user_id: str = "", date: str = "") -> dict | None:
+        """取最近一次成功出图（最终兜底：用户引用旧卡/平台没回填引用信息时）。"""
+        sql = "SELECT * FROM draw_jobs WHERE status='ok' AND image_path!=''"
+        args = []
+        if user_id:
+            sql += " AND user_id=?"
+            args.append(str(user_id))
+        if date:
+            sql += " AND date=?"
+            args.append(str(date))
+        sql += " ORDER BY id DESC LIMIT 1"
+        row = self._db.execute(sql, args).fetchone()
+        return dict(row) if row else None
 
     # ---------- 调试面板（M7.5） ----------
 
