@@ -2,6 +2,15 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.15.3 (2026-12-24)
+
+新增「群内免斜杠指令」开关 `command_no_prefix`（默认关，版本 v1.15.2 -> v1.15.3）。
+
+- **需求（用户）**：希望可配置不用 `/` 前缀也能触发星语指令。
+- **依据**：AstrBot 的 `@filter.command` 受全局 `wake_prefix`（默认 `["/"]`）与 `event.is_at_or_wake_command` 制约，插件无法单独关掉；而 `@filter.regex` 不受 `wake_prefix` 约束（`core/star/filter/regex.py`）。故新增一条 `@filter.regex` 入口，在开关打开且 `not event.is_at_or_wake_command` 时按首词分派到既有指令方法。
+- **行为**：开启后群聊里直接发 `星语` / `星语帮助` / `星语原图` 及全部别名均可触发；`/星语` 照常，@bot 与私聊（本就免前缀）由 CommandFilter 接管，不会重复执行；管理员指令仍校验 `event.is_admin()`；`NO_PREFIX_COMMANDS` 与所有 `@filter.command` 及权限由 `test_main_structure.py` 做 AST 级一一对应守卫。
+- **风险**：裸词「星座」「送礼」「星象」等可能与其它插件或聊天撞车，故默认关闭，WebUI 配置说明里已提示。
+
 ## v1.15.2 (2026-12-24)
 
 修复 Bot 主题出图尺寸未按配置的 `card_width` / `card_height` 透传（版本 v1.15.1 -> v1.15.2）。

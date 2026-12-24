@@ -445,6 +445,42 @@ def main() -> int:
     check(not ghost_in_help, f"帮助图写了不存在的指令: {ghost_in_help}")
     check(len(cmds_registered) >= 14, f"指令数异常（{len(cmds_registered)}），检查 @filter.command 是否被误删")
 
+    # v1.15.3：免前缀指令表必须与全部 @filter.command（含别名、方法、管理员权限）严格一致
+    dec_map = {}
+    for fn in classes[0].body:
+        if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        admin = any(
+            isinstance(d, ast.Call) and getattr(d.func, "attr", "") == "permission_type"
+            and "ADMIN" in ast.unparse(d)
+            for d in fn.decorator_list
+        )
+        for dec in fn.decorator_list:
+            if (isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute)
+                    and dec.func.attr == "command" and dec.args):
+                names = [ast.literal_eval(dec.args[0])]
+                for kw in dec.keywords:
+                    if kw.arg == "alias":
+                        names.extend(sorted(ast.literal_eval(kw.value)))
+                for name in names:
+                    dec_map[name] = (fn.name, admin)
+    np_node = next((n for n in tree.body if isinstance(n, ast.Assign)
+                    and any(isinstance(t, ast.Name) and t.id == "NO_PREFIX_COMMANDS"
+                            for t in n.targets)), None)
+    check(np_node is not None, "缺少 NO_PREFIX_COMMANDS 免前缀指令表")
+    if np_node is not None:
+        np_map = {name: (method, admin)
+                  for method, admin, names in ast.literal_eval(np_node.value)
+                  for name in names}
+        check(np_map == dec_map,
+              f"免前缀指令表与 @filter.command 不一致：缺 {set(dec_map) - set(np_map)}、"
+              f"多 {set(np_map) - set(dec_map)}、"
+              f"方法/权限不符 {[k for k in set(np_map) & set(dec_map) if np_map[k] != dec_map[k]]}")
+    check('@filter.regex(r"^[^\\s/]+", priority=5)' in src,
+          "免前缀指令入口必须使用 @filter.regex（不受全局 wake_prefix 制约）")
+    check('"command_no_prefix"' in schema_src, "schema 缺少 command_no_prefix")
+    check('"command_no_prefix"' in view_src, "ConfigView 分区表缺少 command_no_prefix")
+
     # v1.10.13：使用道具（换签卡）也要走「先绘后卡」那条流程——过程提示 + 输出方式
     check("def _announce_drawing" in src,
           "「占卜中」过程提示必须集中到 _announce_drawing（首签/换签共用同一份）")

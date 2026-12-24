@@ -119,6 +119,38 @@ _CARD_EXPORTS = (
     "clean_nickname",
 )
 
+# v1.15.3：免斜杠指令映射（(处理方法, 是否仅管理员, 全部指令名与别名)）。
+# AstrBot 的 @filter.command 受全局 wake_prefix 制约、插件改不了；@filter.regex
+# 不受其制约，故用一条 regex 入口在开启 command_no_prefix 时分派到同一批方法。
+# 必须与所有 @filter.command 装饰器严格一一对应（tests/test_main_structure.py 守卫）。
+NO_PREFIX_COMMANDS = (
+    ("fortune_cmd", False, ("星语", "运势", "今日运势", "占卜")),
+    ("original_image_cmd", False, ("星语原图", "运势原图", "星语底图", "底图原图")),
+    ("rank_cmd", False, ("星语榜", "运势榜")),
+    ("pk_cmd", False, ("星语PK", "星语pk", "运势PK", "运势pk")),
+    ("switch_cmd", True, ("星语开关", "运势开关")),
+    ("bind_cmd", False, ("星语绑定", "运势绑定", "绑定生日")),
+    ("constellation_cmd", False, ("星座", "查询星座", "星语星座")),
+    ("calendar_cmd", False, ("星语日历", "运势日历", "运势月历")),
+    ("push_cmd", False, ("星语星象", "今日星象", "星象", "运势星象")),
+    ("wallet_cmd", False, ("星尘", "运势背包")),
+    ("shop_cmd", False, ("星语商店", "运势商店")),
+    ("buy_cmd", False, ("星语购买", "运势购买")),
+    ("use_cmd", False, ("星语使用", "运势使用")),
+    ("makeup_cmd", False, ("星语补签", "运势补签")),
+    ("grant_cmd", True, ("星语发放", "运势发放")),
+    ("fun_cmd", False, ("星语玩", "运势玩", "星语小玩")),
+    ("gift_cmd", False, ("星语送礼", "运势送礼", "送礼")),
+    ("task_cmd", False, ("星语任务", "运势任务", "星语成就")),
+    ("stardust_rank_cmd", False, ("星语星尘榜", "运势星尘榜", "星尘榜")),
+    ("help_cmd", False, ("星语帮助", "运势帮助")),
+)
+NO_PREFIX_MAP = {
+    name: (method, admin)
+    for method, admin, names in NO_PREFIX_COMMANDS
+    for name in names
+}
+
 
 def _plugin_version() -> str:
     """@register 的版本也取自 metadata.yaml（v1.11.10：唯一版本来源）。
@@ -3276,3 +3308,26 @@ class StarWhisperPlugin(Star):
             lines.append(f"—— {title} ——")
             lines += [f"{cmd}　{desc}" for cmd, desc in rows]
         yield event.plain_result("\n".join(lines))
+
+    @filter.regex(r"^[^\s/]+", priority=5)
+    async def no_prefix_cmd(self, event: AstrMessageEvent):
+        """群内免斜杠指令入口（command_no_prefix 开启时生效，分派到原指令方法）。"""
+        if not bool(self._cfg("command_no_prefix", False)):
+            return
+        # 已由 AstrBot 的 CommandFilter 接管的情况（/ 前缀、@bot、私聊免前缀）不重复触发
+        if event.is_at_or_wake_command:
+            return
+        text = str(event.get_message_str() or "").strip()
+        head = text.split(None, 1)[0] if text else ""
+        entry = NO_PREFIX_MAP.get(head)
+        if entry is None:
+            return
+        method, admin_only = entry
+        if admin_only and not event.is_admin():
+            return
+        handler = getattr(self, method, None)
+        if handler is None:
+            return
+        # 各指令方法自行从 event.message_str 剥离命令词取参数，这里保持原文不动
+        async for item in handler(event):
+            yield item
