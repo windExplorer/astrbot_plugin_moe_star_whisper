@@ -81,10 +81,10 @@ SCENES = {
     "wallpaper": {
         "name": "壁纸",
         "style": "anime",
-        "zh": ("以 bot 本人为视觉中心的横版壁纸，人物位于画面一侧或中央偏下，"
+        "zh": ("以 bot 本人为视觉中心的壁纸画面，人物位于画面一侧或中央偏下，"
                "留出通透的背景空间（星空、花海、窗景或云海），氛围空灵舒展，"
-               "无边框无文字，适合桌面背景"),
-        "en": ("landscape wallpaper with the same bot character as the visual focus, "
+               "无边框无文字，适合作为桌面背景"),
+        "en": ("wallpaper artwork with the same bot character as the visual focus, "
                "placed to one side or lower center, generous open background space "
                "(starry sky, flower field, window view or sea of clouds), airy "
                "expansive mood, no frame, no text, suitable as desktop wallpaper"),
@@ -164,19 +164,6 @@ def resolve_style(style_cfg: str, scene: str) -> str:
         return s
     info = SCENES.get(scene) or {}
     return info.get("style", "anime")
-
-
-def _round16(n: int) -> int:
-    return max(256, int(round(int(n) / 16.0) * 16))
-
-
-def scene_size(scene: str, width: int, height: int) -> tuple:
-    """按场景给出符合萌绘 16 对齐的尺寸；壁纸用横版，其余沿用卡面竖版比例。"""
-    w = _round16(width or 700)
-    h = _round16(height or 1200)
-    if scene == "wallpaper":
-        return _round16(max(768, int(h * 1.12))), _round16(max(512, int(w * 1.1)))
-    return w, h
 
 
 def anchor_of(appearance: str, lang: str = "en") -> str:

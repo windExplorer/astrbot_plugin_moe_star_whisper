@@ -53,10 +53,11 @@ def main() -> int:
     check(bot_art.resolve_style("auto", "standing") == "anime", "auto 下立绘偏动漫")
     check(bot_art.resolve_style("anime", "selfie") == "anime", "强制动漫应覆盖场景倾向")
     check(bot_art.resolve_style("realistic", "card") == "realistic", "强制写实应覆盖场景倾向")
-    w, h = bot_art.scene_size("selfie", 700, 1200)
-    check(w % 16 == 0 and h % 16 == 0 and h > w, "竖版场景应 16 对齐且高于宽")
-    ww, wh = bot_art.scene_size("wallpaper", 700, 1200)
-    check(ww % 16 == 0 and wh % 16 == 0 and ww > wh, "壁纸应为 16 对齐横版")
+    main_src = (ROOT / "main.py").read_text(encoding="utf-8")
+    check('width=int(self._cfg("card_width", 700))' in main_src
+          and 'height=int(self._cfg("card_height", 1200))' in main_src
+          and "scene_size" not in main_src,
+          "出图宽高必须严格透传 card_width/card_height，不得按场景四舍五入或改横竖")
 
     # 4) 外貌锚点硬前置（LLM 无权改写）
     appearance = "银白长发，冰蓝瞳孔，黑色星纹外套"

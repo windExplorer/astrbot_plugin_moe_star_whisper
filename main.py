@@ -950,20 +950,15 @@ class StarWhisperPlugin(Star):
         seed_int = int.from_bytes(
             fortune.derive_seed(date, uid, salt, 0)[:8], "big"
         ) % (2 ** 31)
-        if scene in bot_art.SCENES:
-            w, h = bot_art.scene_size(
-                scene, int(self._cfg("card_width", 700)), int(self._cfg("card_height", 1200))
-            )
-        else:
-            w, h = int(self._cfg("card_width", 700)), int(self._cfg("card_height", 1200))
         kwargs = dict(
             prompt=image_prompt,
             # 自己的标识（萌绘日志/审计用）+ 显式声明「路径给我、图我发」
             source="萌萌星语",
             external=True,
             seed=seed_int,
-            width=w,
-            height=h,
+            # 严格透传配置的卡面宽高（含 Bot 主题各场景），不做 16 对齐或横竖改写
+            width=int(self._cfg("card_width", 700)),
+            height=int(self._cfg("card_height", 1200)),
         )
         if job["workflow"]:
             kwargs["workflow"] = job["workflow"]
