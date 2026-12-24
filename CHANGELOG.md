@@ -2,6 +2,13 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.15.1 (2026-12-24)
+
+修复插件页在 AstrBot Dashboard 里标题显示为 `console`（版本 v1.15.0 -> v1.15.1）。
+
+- **根因**：Dashboard 的插件页标题读 `pages/<目录>/_page.json` 的 `title`，缺失时回退显示目录名。本插件 `pages/console/` 一直没有 `_page.json`，所以标题一直是 `console`，与 `index.html` 里的 `<title>萌萌星语 · 控制台</title>` 无关。
+- **修复**：新增 `webui-src/public/_page.json`（`title: 萌萌星语控制台`），由 vite 构建自动复制到 `pages/console/_page.json`（放在 `public/` 而非直接放产物目录，避免 `emptyOutDir` 清空时丢失）；`test_main_structure.py` 补上产物与标题守卫。
+
 ## v1.15.0 (2026-12-24)
 
 **抽签 AI 底图从「固定占卜牌面」扩展为「Bot 主题图库」，并支持引用星语卡片单独取回底图原图**（版本 v1.14.0 -> v1.15.0）。

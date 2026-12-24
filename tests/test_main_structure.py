@@ -489,6 +489,12 @@ def main() -> int:
     check((root / "webui-src" / "package.json").is_file(), "缺少 webui-src/package.json（控制台源码）")
     check((root / "pages" / "console" / "index.html").is_file(),
           "缺少 pages/console/index.html（控制台构建产物，需先跑 build_webui.ps1）")
+    # v1.15.1：插件页标题取自 pages/console/_page.json，缺失时 Dashboard 显示目录名 console
+    page_meta = root / "pages" / "console" / "_page.json"
+    check(page_meta.is_file() and '"title"' in page_meta.read_text(encoding="utf-8"),
+          "缺少 pages/console/_page.json（否则 Dashboard 插件页标题显示 console）")
+    check((root / "webui-src" / "public" / "_page.json").is_file(),
+          "_page.json 源头应放 webui-src/public/（避免 emptyOutDir 清空丢失）")
 
     # 调试面板（M7.5）：后端模块与页面文件必须存在，聊天侧不得再出现调试指令
     root = Path(__file__).resolve().parents[1]
