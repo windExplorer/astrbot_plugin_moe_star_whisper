@@ -929,6 +929,32 @@ class StarWhisperPlugin(Star):
             logger.warning(f"[{PLUGIN_NAME}] 外貌锚点翻译缓存写入失败\n{traceback.format_exc()}")
         return translated
 
+    async def _festival_text_phrase(self, event: AstrMessageEvent | None,
+                                    egg: dict | None, seed: bytes):
+        """节日画面短文字：按概率命中后优先让 LLM 原创一句，失败回落内置文字池。
+
+        是否出现文字由 festival.pick_text(seed, egg, chance, custom) 判定（确定性）；
+        命中后把内置短语当风格参考交给 LLM 写一句新的（不照抄），这样既不写死、
+        也不千篇一律；LLM 不可用/语言不合规/返回空时直接用内置池里抽到的那句。
+        """
+        if not egg or not bool(self._cfg("festival_text_enabled", False)):
+            return None
+        chance = int(self._cfg("festival_text_chance", 35))
+        custom = self._cfg("festival_text_custom", "")
+        base = festival.pick_text(seed, egg, chance, custom)
+        if base is None:
+            return None
+        lang = str(self._cfg("draw_prompt_lang", "en"))
+        line = await self._llm_prompt_text(
+            festival.llm_text_prompt(egg, lang, custom),
+            festival.llm_text_system(lang),
+            lang, event, max_len=32,
+        )
+        if line:
+            line = line.strip().replace("\n", " ")[:24]
+            return {"zh": line, "en": line}
+        return base
+
     async def _try_build_bot_prompt(self, scene: str, result: dict, seed: bytes,
                                     event: AstrMessageEvent | None = None,
                                     egg: dict | None = None,
@@ -995,8 +1021,12 @@ class StarWhisperPlugin(Star):
         """
         if not bool(self._cfg("draw_enabled", False)):
             return None, None
-        # 场景种子与出图种子分开：同一签补出图/重绘时场景不变，但换签（nonce 变）会换场景
-        scene_seed = fortune.derive_seed(date, uid, salt, 97)
+        # 场景种子与出图种子分开：同一签补出图/重绘时场景不变，但换签（nonce 变）会换场景。
+        # v1.16.5：以前固定用 nonce=97（没带 reroll_count），换签两次场景与节日文字都
+        # 一模一样，用户连抽两次会看到同一句「新年的第一颗糖」。now nonce=0 仍与旧口径
+        # 完全一致（97+0=97），换签（nonce>0）才变化；同一签补出图/重绘 payload 不变故稳定。
+        nonce = int(result.get("reroll_count") or 0)
+        scene_seed = fortune.derive_seed(date, uid, salt, 97 + nonce)
         scene = bot_art.pick_scene(
             scene_seed,
             self._cfg("draw_bot_scene_types", bot_art.DEFAULT_SCENE_TYPES),
@@ -1030,18 +1060,15 @@ class StarWhisperPlugin(Star):
             job["status"] = "skipped_no_anima"
             return None, job
 
-        # 节日 / 二十四节气彩蛋：只有 Bot 主题场景生效；按当日（日期+用户+盐）确定性
-        # 抽一句短文字，概率由 festival_text_chance 控制（0 永不写、100 必写）。
+        # 节日 / 二十四节气彩蛋：只有 Bot 主题场景生效；是否出现文字按概率确定性
+        # 判定（festival_text_chance，0 永不写、100 必写），命中后优先让 LLM 原创一句，
+        # 失败回落内置文字池；同一签补出图/重绘种子不变，换签（nonce）会换。
         egg = festival.egg_for(date) if bool(self._cfg("festival_egg_enabled", True)) else None
         text_phrase = None
-        if egg and bool(self._cfg("festival_text_enabled", False)):
-            text_phrase = festival.pick_text(
-                scene_seed, egg,
-                int(self._cfg("festival_text_chance", 35)),
-                self._cfg("festival_text_custom", ""),
-            )
-        if scene not in bot_art.SCENES:
-            egg, text_phrase = None, None
+        if scene in bot_art.SCENES and egg:
+            text_phrase = await self._festival_text_phrase(event, egg, scene_seed)
+        else:
+            egg = None
         image_prompt, llm_prompt = await self._try_build_image_prompt(
             result, event, scene=scene, seed=scene_seed, egg=egg, text_phrase=text_phrase
         )

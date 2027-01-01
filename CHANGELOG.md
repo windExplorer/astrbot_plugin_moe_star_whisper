@@ -2,6 +2,24 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.16.5 (2027-01-01)
+
+修复换签/连抽两次节日画面文字不变的问题（版本 v1.16.4 -> v1.16.5）。
+
+- **现象（用户反馈）**：同一天连抽两次，画面文字都是「新年的第一颗糖」，怀疑写死。
+- **根因**：文字句来自内置节日文字池（非写死单句），但抽取种子 `scene_seed` 固定用
+  `derive_seed(date, uid, salt, 97)`，没有带上 `result["reroll_count"]`（换签 nonce）。
+  同一用户同一天的换签/重抽永远落在同一个短语与同一个概率结果上；场景种子同理。
+  另外之前即使命中文字也只从内置池里取一句，LLM 没有参与写这句短文字。
+- **修复**：① `_try_draw_background` 改为 `nonce = int(result.get("reroll_count") or 0)`，
+  `scene_seed = derive_seed(date, uid, salt, 97 + nonce)`。首抽 nonce=0 仍是 97，与旧口径
+  完全一致；换签（nonce>0）后场景与节日文字一起变化；同一签补出图/重绘 payload 不变，
+  画面仍保持稳定。② 新增 `_festival_text_phrase`：概率命中后优先调 LLM 原创一句短文字
+  （`festival.llm_text_prompt/system`，内置短语只作参考风格、要求不要照抄），LLM 不可用
+  或语言不合规时回落内置文字池；同一签重绘仍保持一致。
+- **验证**：`tests/test_festival.py` 增加换签种子守卫、「不同 nonce 能抽到多种短语」断言与
+  LLM 原创短文字提示词/回落守卫。
+
 ## v1.16.4 (2027-01-01)
 
 运势卡卡面右上角新增当日节日/节气胶囊标签（版本 v1.16.3 -> v1.16.4）。

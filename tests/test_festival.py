@@ -239,6 +239,37 @@ def main() -> int:
     check("fl_text = str(festival_label)" in card_src and "rounded_rectangle" in card_src,
           "运势卡头部应绘制节日/节气胶囊标签（且不加字体可能缺形的符号）")
 
+    # 5b2) 短文字也不能写死：优先让 LLM 原创，内置池只作参考/兜底
+    sys_prompt = festival.llm_text_system("zh")
+    check("只写一句" in sys_prompt and "不要刻板" in sys_prompt,
+          "中文文字系统提示词应要求原创一句且不刻板")
+    tp = festival.llm_text_prompt(e, "zh")
+    check("今天是「元旦」" in tp and "不要照抄" in tp and "原创" in tp,
+          "文字提示词应给节日主题与参考风格并要求原创不照抄")
+    check("Today is" in festival.llm_text_prompt(e, "en") and "do NOT copy" in festival.llm_text_prompt(e, "en"),
+          "英文文字提示词同样要求原创")
+    main_text = (ROOT / "main.py").read_text(encoding="utf-8")
+    check("async def _festival_text_phrase" in main_text
+          and "festival.llm_text_prompt(" in main_text
+          and "festival.llm_text_system(" in main_text,
+          "main.py 必须优先让 LLM 原创画面短文字")
+    check("base = festival.pick_text(seed, egg, chance, custom)" in main_text
+          and "return base" in main_text,
+          "LLM 不可用时必须回落内置文字池")
+
+    # 5c) 换签（nonce 变）后节日文字也必须换：种子带 reroll_count
+    main_src2 = (ROOT / "main.py").read_text(encoding="utf-8")
+    check('nonce = int(result.get("reroll_count") or 0)' in main_src2
+          and 'scene_seed = fortune.derive_seed(date, uid, salt, 97 + nonce)' in main_src2,
+          "换签后场景与节日文字种子必须带上 reroll_count（不能固定 97）")
+    e0 = festival.pick_text(fortune.derive_seed("2026-01-01", "u1", "salt", 97), e, 100)
+    variants = {
+        festival.pick_text(fortune.derive_seed("2026-01-01", "u1", "salt", 97 + n), e, 100)["zh"]
+        for n in range(12)
+    }
+    check(len(variants) >= 3 and e0["zh"] in variants,
+          "连抽/换签应能拿到不同的节日文字（不再是同一句）")
+
     # 6) 配置 / 打包 / 热重载联动
     schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
     for key in ("festival_egg_enabled", "festival_text_enabled",

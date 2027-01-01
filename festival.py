@@ -1138,6 +1138,44 @@ def pick_text(seed: bytes, egg: dict, chance: int = 35, extra_phrases=None):
     return {"zh": str(zh), "en": str(en or zh)}
 
 
+def llm_text_system(lang: str) -> str:
+    """让 LLM 原创画面短文字的系统提示词。"""
+    if lang == "zh":
+        return ("你擅长写节日图片上的短文字。只写一句，4 到 12 个字，"
+                "贴合节日主题与习俗，口语、俏皮、自然，不要刻板的四字祝福堆砌，"
+                "不要引号、不要书名号、不要解释、不要换行，不要出现 emoji。"
+                "只输出这一句文字本身。")
+    return ("You write ONE short phrase for a festive illustration. "
+            "4 to 10 English words, fitting the festival theme, playful and natural, "
+            "not a stiff greeting-card cliche. No quotes, no explanation, no line breaks, "
+            "no emoji. Output ONLY the phrase itself.")
+
+
+def llm_text_prompt(egg: dict, lang: str = "zh", extra_phrases=None) -> str:
+    """让 LLM 原创一句画面短文字的提示词（内置文字池只作风格参考，要求不要照抄）。"""
+    name = egg.get("name") or ""
+    custom = str(egg.get("custom") or "").strip()
+    examples = [zh for zh, _en in (egg.get("phrases") or [])[:4]]
+    if lang == "zh":
+        lines = [f"今天是「{name}」。"]
+        if custom:
+            lines.append(f"今天的习俗：{custom}。")
+        if examples:
+            lines.append("以下是参考风格，不要照抄、要写一句新的：" + " / ".join(examples) + "。")
+        lines.append("请原创一句适合写在今天节日图片上的短文字，只输出这一句。")
+        return "\n".join(lines)
+    en_examples = [en for _zh, en in (egg.get("phrases") or [])[:4]]
+    lines = [f"Today is {egg.get('name_en') or name}."]
+    if custom:
+        lines.append(f"Customs: {custom}.")
+    if en_examples:
+        lines.append("Reference styles, do NOT copy, write a new one: "
+                     + " / ".join(en_examples) + ".")
+    lines.append("Write ONE original short phrase for today's festive image. "
+                 "Output only the phrase.")
+    return "\n".join(lines)
+
+
 def day_info(date_str: str, today: str = "") -> dict:
     """日历格子数据：农历 / 干支 / 节气 / 节日列表 / 彩蛋摘要。"""
     d = _parse(date_str)
