@@ -134,6 +134,22 @@ def main() -> int:
     lo, hi = img.convert("L").getextrema()
     check(hi - lo > 30, f"卡面应有明暗层次（extrema {lo}~{hi}）")
 
+    # 1b) 节日/节气卡面标注：圣诞、端午等日期渲染不报错且与普通日期产出不同
+    r_fest = dict(r, date="2026-06-19")
+    p_fest = card.render_card(r_fest, Path(tempfile.mkdtemp(prefix="moe_card_f_")),
+                              width=700, height=1200,
+                              nickname="测试旅人", uid="10086")
+    check(Path(p_fest).is_file(), "节日日期卡面应正常渲染")
+    _fest_img = Image.open(p_fest).convert("RGB")
+    _plain_img = Image.open(card.render_card(
+        dict(r, date="2026-03-15"), Path(tempfile.mkdtemp(prefix="moe_card_p_")),
+        width=700, height=1200, nickname="测试旅人", uid="10086")).convert("RGB")
+    # 右上角日期下方区域：节日卡应有胶囊标签（与普通卡像素不同）
+    box = (int(_fest_img.size[0] * 0.45), int(_fest_img.size[1] * 0.03),
+           int(_fest_img.size[0] * 0.92), int(_fest_img.size[1] * 0.12))
+    check(_fest_img.crop(box).tobytes() != _plain_img.crop(box).tobytes(),
+          "节假日卡面应比普通日期多出节日/节气标注")
+
     # 2) 确定性：同输入两次渲染字节一致（不同目录避免同名覆盖）
     p2 = card.render_card(dict(r), Path(tempfile.mkdtemp(prefix="moe_card_")),
                           nickname="测试旅人", uid="10086")

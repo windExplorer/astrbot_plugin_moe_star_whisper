@@ -19,6 +19,14 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+try:  # 包内正常加载 / 平铺调试均可：卡面节日标注需要节日数据
+    from . import festival as _festival
+except ImportError:  # pragma: no cover - 本地平铺调试
+    try:
+        import festival as _festival  # type: ignore
+    except Exception:  # pragma: no cover - 缺模块时仅不显示节日标注
+        _festival = None
+
 # 常见 CJK 字体候选（按优先级；Windows 在前，Linux Noto/文泉驿在后）
 _SYSTEM_FONT_CANDIDATES = [
     "C:/Windows/Fonts/msyh.ttc",
@@ -625,9 +633,12 @@ def render_card(
     stardust_today: int | None = None,
     stardust_total: int | None = None,
     affinity_gain: float | None = None,
+    festival_label: str = "",
 ) -> str:
     """渲染当日星语签，落盘 cards_root/<date>.png 并返回路径。失败抛异常由调用方回退。"""
     nickname = sanitize_name(nickname)
+    if not festival_label and _festival is not None:
+        festival_label = _festival.label_for(str(result.get("date") or ""))
     font_file = find_font(font_path, extra_font_dirs)
     if not font_file:
         raise RuntimeError("未找到可用中文字体")
@@ -642,7 +653,7 @@ def render_card(
             theme=str(theme or "light"),
             tarot_label_on_image=bool(tarot_label_on_image),
             stardust_today=stardust_today, stardust_total=stardust_total,
-            affinity_gain=affinity_gain,
+            affinity_gain=affinity_gain, festival_label=festival_label,
         )
 
     SW, H_cfg = int(width), int(height)
@@ -676,7 +687,7 @@ def render_card(
         lucky_rgb=lucky_rgb, grade_rgb=grade_rgb, dark=dark, ink=ink, sub=sub,
         line_rgb=divider_rgb, nickname=nickname, uid=uid, avatar_data=avatar_data,
         signer=signer, stardust_today=stardust_today, stardust_total=stardust_total,
-        affinity_gain=affinity_gain,
+        affinity_gain=affinity_gain, festival_label=festival_label,
     )
     if overflow > 0:
         # 配置高度实在放不下（连最小间隙都挤不下）时才加高画布重铺一次，绝不截断
@@ -687,7 +698,7 @@ def render_card(
             lucky_rgb=lucky_rgb, grade_rgb=grade_rgb, dark=dark, ink=ink, sub=sub,
             line_rgb=divider_rgb, nickname=nickname, uid=uid, avatar_data=avatar_data,
             signer=signer, stardust_today=stardust_today, stardust_total=stardust_total,
-            affinity_gain=affinity_gain,
+            affinity_gain=affinity_gain, festival_label=festival_label,
         )
     img = canvas
 
@@ -706,7 +717,8 @@ def _draw_fortune_panel(canvas, box, result, font_file, *,
                         stardust_today: int | None = None,
                         stardust_total: int | None = None,
                         affinity_gain: float | None = None,
-                        compact_only: bool = False) -> int:
+                        compact_only: bool = False,
+                        festival_label: str = "") -> int:
     """在 canvas 的 box=(x0, y0, x1, y1) 内画「运势面板」，返回溢出高度（>0 = 装不下）。
 
     v1.10.24：这套版式原本只属于**塔罗双联的右联**，而「没有 AI 牌面」的单联走的是
@@ -810,6 +822,30 @@ def _draw_fortune_panel(canvas, box, result, font_file, *,
             draw.text((tx, y + int(54 * u)), qq_line, font=_font(font_file, int(24 * u)), fill=sub)
             draw.text((right, y), date_text,
                       font=date_font, fill=sub, anchor="ra")
+            # v1.16.4：当日节日/节气小标签（右上角日期下方，胶囊样式，不挤昵称区）
+            if festival_label:
+                # 不加星形符号：部分中文字体缺该字形会画成豆腐块
+                fl_text = str(festival_label)
+                fl_max = max(int(90 * u), int((right - left) * 0.44))
+                fl_size = int(20 * u)
+                fl_font = _font(font_file, fl_size)
+                while fl_size > int(13 * u) and draw_len(fl_text, fl_font) > fl_max:
+                    fl_size -= 1
+                    fl_font = _font(font_file, fl_size)
+                fl_text = _fit_text(fl_text, fl_font, fl_max)
+                tw = draw_len(fl_text, fl_font)
+                bx1 = right
+                bx0 = int(bx1 - tw - int(22 * u))
+                by0 = y + int(47 * u)
+                by1 = by0 + int(30 * u)
+                pill_fill = _mix(lucky_rgb, (255, 255, 255) if not dark else (26, 27, 40),
+                                 0.58 if not dark else 0.84) + (255,)
+                draw.rounded_rectangle([bx0, by0, bx1, by1], radius=int(15 * u),
+                                       fill=pill_fill, outline=gold + (190,), width=1)
+                draw.text(((bx0 + bx1) // 2, (by0 + by1) // 2), fl_text,
+                          font=fl_font,
+                          fill=(122, 92, 24, 255) if not dark else (242, 216, 142, 255),
+                          anchor="mm")
         add(int(88 * u), b_head)
 
         def b_divider(y):
@@ -1036,6 +1072,7 @@ def render_tarot_card(
     stardust_today: int | None = None,
     stardust_total: int | None = None,
     affinity_gain: float | None = None,
+    festival_label: str = "",
 ) -> str:
     """塔罗双联版式（M8/M8.5）：左联 AI 牌面 + 右联运势面板。
 
@@ -1045,6 +1082,8 @@ def render_tarot_card(
     等分剩余空间——不留大片空白也不挤压；吉凶/牌名用楷体系展示字体。
     """
     nickname = sanitize_name(nickname)  # render_card 已清洗，此处兜底直接调用
+    if not festival_label and _festival is not None:
+        festival_label = _festival.label_for(str(result.get("date") or ""))
     SW, H = int(width), int(height)
     u = SW / 700.0
     W = SW * 2
@@ -1091,7 +1130,7 @@ def render_tarot_card(
         lucky_rgb=lucky_rgb, grade_rgb=grade_rgb, dark=dark, ink=ink, sub=sub,
         line_rgb=line_rgb, nickname=nickname, uid=uid, avatar_data=avatar_data,
         signer=signer, stardust_today=stardust_today, stardust_total=stardust_total,
-        affinity_gain=affinity_gain,
+        affinity_gain=affinity_gain, festival_label=festival_label,
         # v1.12.4：双联高度被左联牌面锁死、加不了高——内容装不下时按紧凑档位压缩，
         # 否则好感度行加入后块会直接叠到幸运格/落款上（用户实测）
         compact_only=True,

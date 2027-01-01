@@ -1103,6 +1103,14 @@ def _norm_extra(extra) -> list:
     return [(x, x) for x in items if x]
 
 
+def label_for(date_str: str) -> str:
+    """卡面标注用的当日节日/节气短标签（无则空串）。节日优先，其次节气。"""
+    egg = egg_for(date_str)
+    if not egg:
+        return ""
+    return str(egg.get("name") or "").strip()
+
+
 def pick_text(seed: bytes, egg: dict, chance: int = 35, extra_phrases=None):
     """按种子确定性决定「本次要不要写文字、写哪一句」。
 

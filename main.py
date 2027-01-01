@@ -719,6 +719,9 @@ class StarWhisperPlugin(Star):
         payload = existing.get("payload") or {}
         if not payload:
             return None
+        # 卡面节日/节气标注按 payload.date 推导；旧数据缺 date 时用入参补齐
+        payload = dict(payload)
+        payload.setdefault("date", date)
         bg_path = None
         try:
             for job in reversed(self._store.get_draw_jobs(uid, date)):

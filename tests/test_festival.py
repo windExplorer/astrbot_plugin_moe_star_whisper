@@ -229,6 +229,16 @@ def main() -> int:
     hint = bot_art.bot_system_hint("zh", "selfie", "realistic", text_allowed=True)
     check("除指令里明确给出的那一句文字外" in hint, "允许写字时系统提示词要放开指定那一句")
 
+    # 5b) 卡面节日标签
+    check(festival.label_for("2026-06-19") == "端午节", "卡面标签：节日应返回节日名")
+    check(festival.label_for("2026-12-22") == "冬至", "卡面标签：节气应返回节气名")
+    check(festival.label_for("2026-03-15") == "", "卡面标签：普通日子返回空串")
+    card_src = (ROOT / "card.py").read_text(encoding="utf-8")
+    check("festival_label" in card_src and "_festival.label_for" in card_src,
+          "card.py 必须按日期在卡面标注节日/节气")
+    check("fl_text = str(festival_label)" in card_src and "rounded_rectangle" in card_src,
+          "运势卡头部应绘制节日/节气胶囊标签（且不加字体可能缺形的符号）")
+
     # 6) 配置 / 打包 / 热重载联动
     schema = json.loads((ROOT / "_conf_schema.json").read_text(encoding="utf-8"))
     for key in ("festival_egg_enabled", "festival_text_enabled",
