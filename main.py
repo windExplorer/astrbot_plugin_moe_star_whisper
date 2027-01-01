@@ -667,6 +667,7 @@ class StarWhisperPlugin(Star):
                          avatar_bytes: bytes | None = None, bg_image=None):
         """渲染卡图，失败返回 None（调用方回退纯文本，绝不吞错不回，PRD §7.3）。"""
         if render_card is None:
+            logger.error(f"[{PLUGIN_NAME}] card 模块不可用（Pillow/渲染模块加载失败？），无法渲染图卡")
             return None
         try:
             data_dir = Path(StarTools.get_data_dir(PLUGIN_NAME))
@@ -1058,6 +1059,10 @@ class StarWhisperPlugin(Star):
             # ⚠️ 状态值 skipped_no_anima 是历史落库枚举（draw_jobs 里已有旧记录），
             # 只把界面文案改成「萌绘未安装」，不要改这个值，否则新旧数据要双份映射
             job["status"] = "skipped_no_anima"
+            logger.warning(
+                f"[{PLUGIN_NAME}] 未获取到萌绘出图工具 comfyui_draw"
+                "（萌绘未安装/未启用/加载失败/版本过旧？），跳过 AI 底图，仅用渐变底图"
+            )
             return None, job
 
         # 节日 / 二十四节气彩蛋：只有 Bot 主题场景生效；是否出现文字按概率确定性
@@ -1065,15 +1070,36 @@ class StarWhisperPlugin(Star):
         # 失败回落内置文字池；同一签补出图/重绘种子不变，换签（nonce）会换。
         egg = festival.egg_for(date) if bool(self._cfg("festival_egg_enabled", True)) else None
         text_phrase = None
-        if scene in bot_art.SCENES and egg:
-            text_phrase = await self._festival_text_phrase(event, egg, scene_seed)
-        else:
-            egg = None
-        image_prompt, llm_prompt = await self._try_build_image_prompt(
-            result, event, scene=scene, seed=scene_seed, egg=egg, text_phrase=text_phrase
-        )
+        try:
+            if scene in bot_art.SCENES and egg:
+                text_phrase = await self._festival_text_phrase(event, egg, scene_seed)
+            else:
+                egg = None
+            image_prompt, llm_prompt = await self._try_build_image_prompt(
+                result, event, scene=scene, seed=scene_seed, egg=egg, text_phrase=text_phrase
+            )
+        except Exception:
+            # 提示词构建失败不能拖垮整张运势卡：记日志并回落本地兜底，再不行用纯外貌锚点
+            logger.error(
+                f"[{PLUGIN_NAME}] 生图提示词构建失败，改用本地兜底提示词\n"
+                f"{traceback.format_exc()}"
+            )
+            fb_lang = str(self._cfg("draw_prompt_lang", "en"))
+            try:
+                image_prompt = bot_art.local_bot_prompt(
+                    scene, bot_art.resolve_style(self._cfg("bot_art_style", "auto"), scene),
+                    "", result, fb_lang, "tags", scene_seed,
+                )
+            except Exception:
+                image_prompt = bot_art.anchor_of("", fb_lang)
+            llm_prompt = "local-fallback"
         job["image_prompt"] = image_prompt
         job["llm_prompt"] = llm_prompt
+        logger.info(
+            f"[{PLUGIN_NAME}] 开始生图 uid={uid} date={date} scene={scene} "
+            f"egg={egg.get('name') if egg else '-'} text={'yes' if text_phrase else 'no'} "
+            f"prompt_len={len(image_prompt)}"
+        )
         seed_int = int.from_bytes(
             fortune.derive_seed(date, uid, salt, 0)[:8], "big"
         ) % (2 ** 31)
@@ -1116,6 +1142,10 @@ class StarWhisperPlugin(Star):
                 job["status"] = "ok"
                 job["image_path"] = paths[0]
                 job["image_md5"] = bot_art.md5_of_file(paths[0])
+                logger.info(
+                    f"[{PLUGIN_NAME}] 萌绘出图成功 uid={uid} date={date} "
+                    f"scene={scene} 用时 {job['duration_ms']}ms 路径={paths[0]}"
+                )
                 return paths[0], job
             job["error"] = f"响应中无有效图片路径: {str(raw)[:200]}"
             # v1.10.23：出图失败要**打日志**。以前只写进 draw_jobs（控制台看得到），
@@ -1129,14 +1159,18 @@ class StarWhisperPlugin(Star):
             job["status"] = "timeout"
             logger.warning(
                 f"[{PLUGIN_NAME}] 萌绘出图超时（{job['duration_ms']}ms，"
-                f"draw_timeout={int(self._cfg('draw_timeout', 120))}s），已回落幸运色底图"
+                f"draw_timeout={int(self._cfg('draw_timeout', 120))}s，uid={uid} date={date} "
+                f"scene={scene}），已回落幸运色底图"
             )
             return None, job
         except Exception as e:
             job["duration_ms"] = int((time.monotonic() - t0) * 1000)
             job["status"] = "error"
-            job["error"] = str(e)[:200]
-            logger.warning(f"[{PLUGIN_NAME}] 萌绘出图异常，已回落幸运色底图：{job['error']}")
+            job["error"] = f"{type(e).__name__}: {str(e)[:180]}"
+            logger.warning(
+                f"[{PLUGIN_NAME}] 萌绘出图异常，已回落幸运色底图：{job['error']}\n"
+                f"{traceback.format_exc()}"
+            )
             return None, job
 
     def _record_draw_job(self, uid: str, date: str, job: dict, card_path: str) -> None:

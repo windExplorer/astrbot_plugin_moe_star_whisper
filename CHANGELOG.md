@@ -2,6 +2,14 @@
 
 > 倒序（最新在上）。版本唯一来源为 `metadata.yaml` 的 `version`，条目号与其严格一致。
 
+## v1.17.1 (2027-01-01)
+
+补齐生图链路日志，排查「图片没生成出来找不到原因」（版本 v1.17.0 -> v1.17.1）。
+
+- **问题**：萌绘工具缺失（`skipped_no_anima`）、`card` 模块不可用等分支此前静默返回，日志里查不到原因；提示词构建流程也没有任何开始/成功日志，失败时难以区分「没触发出图」「提示词构建崩了」「萌绘超时/报错」「合卡失败」。
+- **修复**：`_try_draw_background` 找不到 `comfyui_draw` 工具时打 warning（写明跳过 AI 底图）；开始生图打 info（uid/date/scene/节日/是否写文字/prompt 长度），成功打 info（耗时与路径）；超时日志补 uid/date/scene；异常日志补异常类型与堆栈；提示词构建（含节日文字/精简简报）整段加 try/except，失败打 error+堆栈并回落本地提示词，不再拖垮整张卡；`_try_render_card` 在 `render_card` 不可用时打 error。
+- **排查方式**：AstrBot 控制台或 `data/logs/astrbot.log` 里按 `[astrbot_plugin_moe_star_whisper]` 过滤；控制台「抽签记录/调试工具」的 `draw_jobs.status/error` 可直接看 `skipped_no_anima / timeout / error / ok`。
+
 ## v1.17.0 (2027-01-01)
 
 节日彩蛋防同质化：画面加入按用户变化的四轴创作方向，短文字改为 LLM 原创优先 + 组合式兜底（版本 v1.16.5 -> v1.17.0）。
