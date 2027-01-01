@@ -34,8 +34,9 @@ except Exception:  # pragma: no cover
     request = None  # type: ignore
 
 try:  # 与 main.py 同样的双形态导入（包内正常加载 / 平铺调试）
-    from . import fortune
+    from . import festival, fortune
 except ImportError:  # pragma: no cover - 本地平铺调试
+    import festival  # type: ignore
     import fortune  # type: ignore
 
 ROUTE_PREFIX = "/astrbot_plugin_moe_star_whisper"
@@ -1052,6 +1053,43 @@ def _config_set_core(plugin, values: dict) -> dict:
     return ok({"changed": changed, "skipped": skipped})
 
 
+def _calendar_core(year, month, today: str = "") -> dict:
+    """节日日历（纯数据）：某年某月的每天农历/节气/节日 + 当月事件清单。
+
+    不读库，store 未初始化也能看；年份支持 lunar.py 的 1900-2100。
+    """
+    try:
+        year = int(year)
+        month = int(month)
+    except (TypeError, ValueError):
+        return err("year / month 必须是整数")
+    if not (1900 <= year <= 2100):
+        return err("年份超出范围（支持 1900-2100）")
+    if not (1 <= month <= 12):
+        return err("month 必须在 1-12 之间")
+    data = festival.month_calendar(year, month, today)
+    events = []
+    for d in data.get("days") or []:
+        if d.get("festivals") or d.get("jieqi"):
+            events.append({
+                "date": d["date"],
+                "day": d["day"],
+                "jieqi": d.get("jieqi", ""),
+                "festivals": d.get("festivals") or [],
+                "egg": d.get("egg"),
+            })
+    data["events"] = events
+    return ok(data)
+
+
+async def h_calendar(plugin) -> dict:
+    today = _today(plugin)
+    default_year, default_month = today[:4], today[5:7]
+    year = _q("year", default_year) or default_year
+    month = _q("month", default_month) or default_month
+    return _calendar_core(year, month, today)
+
+
 async def h_config_get(plugin) -> dict:
     return _config_get_core(plugin)
 
@@ -1079,6 +1117,7 @@ def register(plugin) -> None:
         ("/users", h_users, ["GET"]),
         ("/stats", h_stats, ["GET"]),
         ("/user", h_user, ["GET"]),
+        ("/calendar", h_calendar, ["GET"]),
         ("/config", h_config_get, ["GET"]),
         ("/config", h_config_set, ["POST"]),
         # 调试（M7.5，控制台「调试」页沿用）

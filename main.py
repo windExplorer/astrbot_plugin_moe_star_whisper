@@ -19,7 +19,7 @@ from astrbot.core.config.astrbot_config import AstrBotConfig
 from astrbot.core.message.message_event_result import MessageChain
 import aiohttp
 
-from . import bot_art, fortune, lexicon, lunar, store
+from . import bot_art, festival, fortune, lexicon, lunar, store
 
 PLUGIN_NAME = "astrbot_plugin_moe_star_whisper"
 
@@ -234,7 +234,7 @@ class StarWhisperPlugin(Star):
         """
         pkg = __package__
         # v1.11.10：card 也要重载（卡面样式改动此前热更后一直是旧代码）
-        for name in ("lexicon", "lunar", "card", "bot_art", "fortune", "store", "webui_api"):
+        for name in ("lexicon", "lunar", "festival", "card", "bot_art", "fortune", "store", "webui_api"):
             mod = sys.modules.get(f"{pkg}.{name}")
             if mod is not None:
                 try:
@@ -927,26 +927,35 @@ class StarWhisperPlugin(Star):
         return translated
 
     async def _try_build_bot_prompt(self, scene: str, result: dict, seed: bytes,
-                                    event: AstrMessageEvent | None = None):
+                                    event: AstrMessageEvent | None = None,
+                                    egg: dict | None = None,
+                                    text_phrase: dict | None = None):
         """Bot 主题生图提示词：外貌锚点硬前置 + LLM 只扩展场景（失败走本地兜底）。"""
         lang = str(self._cfg("draw_prompt_lang", "en"))
         fmt = str(self._cfg("draw_prompt_format", "tags"))
         style = bot_art.resolve_style(self._cfg("bot_art_style", "auto"), scene)
         appearance = await self._bot_appearance_anchor(lang, event)
         hour = fortune.now_in(str(self._cfg("timezone", "Asia/Shanghai"))).hour
-        brief = bot_art.scene_brief(scene, style, result, lang, fmt, seed, hour)
+        brief = bot_art.scene_brief(scene, style, result, lang, fmt, seed, hour,
+                                    egg=egg, text_phrase=text_phrase)
         expansion = await self._llm_prompt_text(
-            brief, bot_art.bot_system_hint(lang, scene, style), lang, event
+            brief,
+            bot_art.bot_system_hint(lang, scene, style, text_allowed=bool(text_phrase)),
+            lang, event,
         )
         if expansion:
             return bot_art.compose_bot_prompt(appearance, expansion, lang, fmt), brief
-        return bot_art.local_bot_prompt(scene, style, appearance, result, lang, fmt, seed, hour), brief
+        return bot_art.local_bot_prompt(scene, style, appearance, result, lang, fmt,
+                                        seed, hour, egg=egg, text_phrase=text_phrase), brief
 
     async def _try_build_image_prompt(self, result: dict, event: AstrMessageEvent | None = None,
-                                      scene: str = "tarot", seed: bytes = b""):
+                                      scene: str = "tarot", seed: bytes = b"",
+                                      egg: dict | None = None,
+                                      text_phrase: dict | None = None):
         """生图提示词：按场景分派 Bot 主题 / 旧塔罗牌面，LLM → 本地兜底（PRD §7.6-4）。"""
         if scene in bot_art.SCENES:
-            return await self._try_build_bot_prompt(scene, result, seed or b"bot", event)
+            return await self._try_build_bot_prompt(
+                scene, result, seed or b"bot", event, egg=egg, text_phrase=text_phrase)
         lang = str(self._cfg("draw_prompt_lang", "en"))
         fmt = str(self._cfg("draw_prompt_format", "tags"))
         template = str(
@@ -1018,8 +1027,20 @@ class StarWhisperPlugin(Star):
             job["status"] = "skipped_no_anima"
             return None, job
 
+        # 节日 / 二十四节气彩蛋：只有 Bot 主题场景生效；按当日（日期+用户+盐）确定性
+        # 抽一句短文字，概率由 festival_text_chance 控制（0 永不写、100 必写）。
+        egg = festival.egg_for(date) if bool(self._cfg("festival_egg_enabled", True)) else None
+        text_phrase = None
+        if egg and bool(self._cfg("festival_text_enabled", False)):
+            text_phrase = festival.pick_text(
+                scene_seed, egg,
+                int(self._cfg("festival_text_chance", 35)),
+                self._cfg("festival_text_custom", ""),
+            )
+        if scene not in bot_art.SCENES:
+            egg, text_phrase = None, None
         image_prompt, llm_prompt = await self._try_build_image_prompt(
-            result, event, scene=scene, seed=scene_seed
+            result, event, scene=scene, seed=scene_seed, egg=egg, text_phrase=text_phrase
         )
         job["image_prompt"] = image_prompt
         job["llm_prompt"] = llm_prompt
@@ -1041,7 +1062,8 @@ class StarWhisperPlugin(Star):
         # v1.8.6：配置留空时用内置负向提示词兜底（排除男性角色），填写则整体覆盖；
         # v1.10.7：「启用负面提示词」关闭时完全不传（含内置兜底），全权交给用户工作流
         if bool(self._cfg("draw_negative_enabled", True)):
-            builtin = (bot_art.negative_prompt_for(scene) if scene in bot_art.SCENES
+            builtin = (bot_art.negative_prompt_for(scene, with_text=bool(text_phrase))
+                       if scene in bot_art.SCENES
                        else fortune.DEFAULT_DRAW_NEGATIVE)
             negative = str(self._cfg("draw_negative_prompt", "") or "") or builtin
             if negative:

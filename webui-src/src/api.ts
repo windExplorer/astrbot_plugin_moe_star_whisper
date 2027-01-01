@@ -405,3 +405,50 @@ export interface PushHistoryPayload {
   filters: { days: number; date_from: string; group_id: string };
   today: string;
 }
+
+/** 节日日历（/calendar）：某年某月的每天农历/节气/节日与出图彩蛋。 */
+export interface CalendarFestival {
+  name: string;
+  kind: string;
+  kind_label: string;
+  custom: string;
+}
+
+export interface CalendarEgg {
+  name: string;
+  name_en: string;
+  kind: string;
+  custom: string;
+  scene_zh: string;
+  phrases: string[];
+}
+
+export interface CalendarDay {
+  date: string;
+  day: number;
+  weekday: number;
+  is_today: boolean;
+  lunar_text: string;
+  ganzhi_text: string;
+  lunar_key: string;
+  jieqi: string;
+  festivals: CalendarFestival[];
+  egg: CalendarEgg | null;
+}
+
+export interface CalendarEvent {
+  date: string;
+  day: number;
+  jieqi: string;
+  festivals: CalendarFestival[];
+  egg: CalendarEgg | null;
+}
+
+export interface CalendarPayload {
+  year: number;
+  month: number;
+  today: string;
+  first_weekday: number;
+  days: CalendarDay[];
+  events: CalendarEvent[];
+}

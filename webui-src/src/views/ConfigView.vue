@@ -135,6 +135,12 @@ const GROUP_META: { name: string; description: string; keys: string[] }[] = [
       "draw_scene_mode", "draw_bot_scene_types"],
   },
   {
+    name: "节日彩蛋",
+    description: "节日与二十四节气主题画面 · 可选在画面里写一句短文字",
+    keys: ["festival_egg_enabled", "festival_text_enabled",
+      "festival_text_chance", "festival_text_custom"],
+  },
+  {
     name: "星尘经济",
     description: "抽签发放、道具价格、每日任务与星尘玩法的价格",
     keys: ["economy_enabled", "item_prices", "draw_reward_base", "item_hold_cap",

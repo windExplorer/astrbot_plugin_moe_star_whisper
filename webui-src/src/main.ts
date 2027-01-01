@@ -9,6 +9,7 @@ import RecordsView from "./views/RecordsView.vue";
 import PushesView from "./views/PushesView.vue";
 import StatsView from "./views/StatsView.vue";
 import UserView from "./views/UserView.vue";
+import CalendarView from "./views/CalendarView.vue";
 import ConfigView from "./views/ConfigView.vue";
 import DebugView from "./views/DebugView.vue";
 
@@ -21,6 +22,7 @@ const router = createRouter({
     { path: "/pushes", name: "pushes", component: PushesView },
     { path: "/stats", name: "stats", component: StatsView },
     { path: "/user", name: "user", component: UserView },
+    { path: "/calendar", name: "calendar", component: CalendarView },
     { path: "/config", name: "config", component: ConfigView },
     { path: "/debug", name: "debug", component: DebugView },
     { path: "/:pathMatch(.*)*", redirect: "/overview" },

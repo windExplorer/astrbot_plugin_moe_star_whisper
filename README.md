@@ -79,6 +79,17 @@ AstrBot 今日运势插件：每个用户每天一支专属「星语签」——
 
 出图围绕 bot 本人扩展：LLM 只写场景/姿态/服装/镜头/光影，不改写外貌；当日吉凶决定情绪，幸运色点缀配色，真实时段约束光线（不会深夜自拍却顶着正午烈日）。`/星语原图` 的定位按「引用图 md5 → 引用时刻+群+本人 → 本人最近一次成功出图」三级兜底，旧卡在平台未回填引用图时也能取回。
 
+**节日 / 节气彩蛋**（WebUI「节日彩蛋」分区，需先开启「AI 封面图」`draw_enabled` 且 `draw_scene_mode` 走 Bot 主题）：
+
+| 键 | 默认 | 说明 |
+| --- | --- | --- |
+| `festival_egg_enabled` | 开 | 当天是公历/农历节日或二十四节气时，Bot 主题出图自动融入对应节日元素；春节按除夕到初七每天不同习俗（守岁/拜年/回娘家/贴赤口/迎灶神/破五/送穷/人日） |
+| `festival_text_enabled` | 关 | 是否允许画面出现一句短文字（如「端午安康」「把昨天翻篇啦」）。默认关：只有能画字的绘图模型才适合开，由用户自行适配 |
+| `festival_text_chance` | 35 | 出现文字的概率（0-100）。即使开启也不保证每张都写；按 `(日期+用户+盐)` 确定性判定，同人当天补图/重绘一致，不同人各不相同 |
+| `festival_text_custom` | 空 | 逗号分隔的自定义短文字，追加进每个节日/节气的文字池参与轮换，不覆盖内置台词 |
+
+节日与节气数据由 `festival.py` 内置（无第三方依赖），控制台「📅 节日日历」页可按月查看每天的农历、节气、公历/农历节日、习俗与出图彩蛋，并列出该月可写进画面的短文字池。
+
 **星尘 2.0**（WebUI「星尘经济」分区）：
 
 | 键 | 默认 | 说明 |
@@ -145,6 +156,7 @@ uv run --no-project python tests/test_lexicon.py
 uv run --no-project python tests/test_fortune.py
 uv run --no-project python tests/test_tarot.py
 uv run --no-project python tests/test_lunar.py
+uv run --no-project python tests/test_festival.py
 uv run --no-project python tests/test_store.py
 uv run --no-project --with pillow python tests/test_card.py
 uv run --no-project python tests/test_main_structure.py

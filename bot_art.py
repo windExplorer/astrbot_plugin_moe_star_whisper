@@ -267,8 +267,51 @@ def _color_of(result: dict, lang: str) -> str:
     return f"accented with lucky color {en}"
 
 
+def _festival_line(egg: dict, lang: str, text_phrase: dict = None,
+                   scene: str = "") -> str:
+    """把节日彩蛋折成一行简报（无彩蛋返回空串）。"""
+    if not egg:
+        return ""
+    zh = lang == "zh"
+    name = egg.get("name") or ""
+    scene_txt = str((egg.get("scene_zh") if zh else egg.get("scene_en")) or "").strip()
+    custom = str(egg.get("custom") or "").strip()
+    if zh:
+        line = f"节日彩蛋：今天是「{name}」"
+        if custom:
+            line += f"（习俗：{custom}）"
+        if scene_txt:
+            line += f"，画面自然融入这些元素：{scene_txt}"
+        return line
+    en_name = egg.get("name_en") or name
+    line = f"Festival theme: today is {en_name}"
+    if custom:
+        line += f" (custom: {custom})"
+    if scene_txt:
+        line += f". Naturally weave these elements into the scene: {scene_txt}"
+    return line
+
+
+def _text_line(text_phrase: dict, lang: str, scene: str = "") -> str:
+    """画面文字指令：没有短语返回空串。"""
+    if not text_phrase:
+        return ""
+    phrase = str(text_phrase.get("en" if lang != "zh" else "zh") or "").strip()
+    if not phrase:
+        phrase = str(text_phrase.get("zh") or text_phrase.get("en") or "").strip()
+    if not phrase:
+        return ""
+    if lang == "zh":
+        return (f"画面中自然出现一处清晰可读的文字「{phrase}」，写在横幅、招牌、卡片或"
+                f"节日装饰上，字体工整美观、只写这一句，不要多写其它文字、水印或签名")
+    return (f"render one clearly legible text \u201c{phrase}\u201d naturally in the scene on a "
+            f"banner, sign, card or festive decoration, neat readable lettering, only this one "
+            f"phrase, no other text, no watermark, no signature")
+
+
 def scene_brief(scene: str, style: str, result: dict, lang: str, fmt: str,
-                seed: bytes, hour: int = None) -> str:
+                seed: bytes, hour: int = None, egg: dict = None,
+                text_phrase: dict = None) -> str:
     """给 LLM 的「围绕 bot 扩展」简报（只写场景，不重复外貌锚点）。"""
     info = SCENES.get(scene) or SCENES["selfie"]
     zh = lang == "zh"
@@ -279,48 +322,71 @@ def scene_brief(scene: str, style: str, result: dict, lang: str, fmt: str,
     light = _light_of(int(hour if hour is not None else 12), lang)
     mood = _mood_of(result, lang)
     color = _color_of(result, lang)
+    fest_line = _festival_line(egg, lang, text_phrase, scene)
+    text_line = _text_line(text_phrase, lang, scene)
     if zh:
         mood_line = f"今日情绪：{mood}"
         light_line = f"光线：{light}（必须与画面时段一致）"
         color_line = f"，{color}" if color else ""
-        rule = ("只输出画面扩展描述（姿态、服装、场景、镜头、光影、氛围），"
-                "不要重复描写角色外貌、不要写任何文字、水印、边框或画框，"
-                "不要出现第二个人，也不要出现男性")
+        if text_line:
+            rule = ("只输出画面扩展描述（姿态、服装、场景、镜头、光影、氛围），"
+                    "不要重复描写角色外貌，不要出现第二个人，也不要出现男性")
+            tail = f"。\n{rule}。\n{text_line}。"
+        else:
+            rule = ("只输出画面扩展描述（姿态、服装、场景、镜头、光影、氛围），"
+                    "不要重复描写角色外貌、不要写任何文字、水印、边框或画框，"
+                    "不要出现第二个人，也不要出现男性")
+            tail = f"。\n{rule}。"
+        fest_block = f"{fest_line}。\n" if fest_line else ""
         return (f"画面类型：{info['name']}。{scene_line}。\n"
                 f"{style_line}；{light_line}；{mood_line}{color_line}；细节：{var}。\n"
-                f"{rule}。" + ("用中文短语式描述，逗号分隔。" if fmt != "natural"
-                            else "用一段自然流畅的中文描述。"))
+                f"{fest_block}"
+                + ("用中文短语式描述，逗号分隔。" if fmt != "natural"
+                   else "用一段自然流畅的中文描述。")
+                + tail)
     mood_line = f"mood: {mood}"
     light_line = f"lighting: {light} (must match the time of day)"
     color_line = f", {color}" if color else ""
-    rule = ("Output ONLY the scene expansion (pose, outfit, location, camera, lighting, "
-            "atmosphere). Do NOT repeat the character's appearance, do NOT add text, "
-            "watermarks, frames or borders, no second person, no males.")
+    if text_line:
+        rule = ("Output ONLY the scene expansion (pose, outfit, location, camera, lighting, "
+                "atmosphere). Do NOT repeat the character's appearance, no second person, no males.")
+        tail = f" {rule} {text_line}."
+    else:
+        rule = ("Output ONLY the scene expansion (pose, outfit, location, camera, lighting, "
+                "atmosphere). Do NOT repeat the character's appearance, do NOT add text, "
+                "watermarks, frames or borders, no second person, no males.")
+        tail = f" {rule}"
+    fest_block = f" {fest_line}." if fest_line else ""
     if fmt == "natural":
         return (f"Scene type: {info['name']} ({scene}). {scene_line}. "
-                f"{style_line}; {light_line}; {mood_line}{color_line}; detail: {var}. "
-                f"{rule} Write ONE English sentence, no Chinese.")
+                f"{style_line}; {light_line}; {mood_line}{color_line}; detail: {var}.{fest_block}"
+                f"{tail} Write ONE English sentence, no Chinese.")
     return (f"Scene type: {info['name']} ({scene}). {scene_line}, {style_line}, "
-            f"{light_line}, {mood_line}{color_line}, {var}. {rule} "
+            f"{light_line}, {mood_line}{color_line}, {var}.{fest_block}{tail} "
             f"Comma-separated lowercase Danbooru-style tags, no sentences, no Chinese.")
 
 
-def bot_system_hint(lang: str, scene: str, style: str) -> str:
+def bot_system_hint(lang: str, scene: str, style: str, text_allowed: bool = False) -> str:
     """bot 主题生图提示词的系统提示词：角色锁 + 只写场景扩展。"""
     if lang == "zh":
+        text_rule = ("除指令里明确给出的那一句文字外，不要新增任何文字；仍禁止水印与签名。"
+                     if text_allowed else
+                     "除「卡牌图」外不要加任何边框、画框或文字；禁止水印与签名。")
         return ("你为一位固定角色（bot 本人）撰写绘图提示词的「场景扩展」部分。"
                 "外貌由外部硬锚点保证，你只写姿态、服装、场景、镜头、光影与氛围，"
                 "不得改写或新增角色的发色、瞳色、发型与五官，不得画成另一个人；"
                 "画面里只有这一位角色，禁止出现男性或第二个人；"
-                "除「卡牌图」外不要加任何边框、画框或文字；禁止水印与签名。"
-                "只输出提示词本身，不要任何解释。")
+                + text_rule + "只输出提示词本身，不要任何解释。")
+    text_rule = ("Except for the single specified phrase, add no other text; still no watermark "
+                 "or signature. " if text_allowed else
+                 "Except for card scenes, no frame, no border, no text, no watermark, "
+                 "no signature. ")
     return ("You write the SCENE EXPANSION part of an image prompt for one fixed "
             "character (the bot herself). Her appearance is pinned by an external "
             "hard anchor: never rewrite or invent her hair, eyes, face or features, "
             "never turn her into another character. Only describe pose, outfit, "
             "location, camera, lighting and atmosphere. Only one girl in frame, "
-            "no males, no second person. Except for card scenes, no frame, no border, "
-            "no text, no watermark, no signature. Output ONLY the prompt itself.")
+            "no males, no second person. " + text_rule + "Output ONLY the prompt itself.")
 
 
 def compose_bot_prompt(appearance: str, expansion: str, lang: str, fmt: str) -> str:
@@ -334,25 +400,39 @@ def compose_bot_prompt(appearance: str, expansion: str, lang: str, fmt: str) -> 
 
 
 def local_bot_prompt(scene: str, style: str, appearance: str, result: dict,
-                     lang: str, fmt: str, seed: bytes, hour: int = None) -> str:
+                     lang: str, fmt: str, seed: bytes, hour: int = None,
+                     egg: dict = None, text_phrase: dict = None) -> str:
     """LLM 不可用/语言不合规时的本地兜底：锚点 + 场景 + 运势氛围 + 光线。"""
     info = SCENES.get(scene) or SCENES["selfie"]
-    style_line = STYLE_ZH.get(style, STYLE_ZH["anime"]) if lang == "zh" else STYLE_EN.get(style, STYLE_EN["anime"])
+    zh = lang == "zh"
+    style_line = STYLE_ZH.get(style, STYLE_ZH["anime"]) if zh else STYLE_EN.get(style, STYLE_EN["anime"])
     n = int.from_bytes(hashlib.sha256(seed + b"|variation").digest()[:8], "big")
-    var = VARIATIONS[n % len(VARIATIONS)][0 if lang == "zh" else 1]
+    var = VARIATIONS[n % len(VARIATIONS)][0 if zh else 1]
     light = _light_of(int(hour if hour is not None else 12), lang)
     mood = _mood_of(result, lang)
     color = _color_of(result, lang)
-    if lang == "zh":
+    fest_line = _festival_line(egg, lang, text_phrase, scene)
+    text_line = _text_line(text_phrase, lang, scene)
+    if zh:
         parts = [info["zh"], style_line, f"光线：{light}", mood, var]
         if color:
             parts.append(color)
+        if fest_line:
+            parts.append(fest_line.split("，画面自然融入这些元素：", 1)[-1])
         parts.append("画面中只有这一位角色")
+        if text_line:
+            parts.append(text_line)
         body = "；".join(parts)
         return compose_bot_prompt(appearance, body if fmt == "natural" else body.replace("；", "、"), lang, fmt)
     parts = [info["en"], style_line, light, mood, var, "one girl only, no males"]
     if color:
         parts.append(color)
+    if fest_line:
+        scene_txt = str(egg.get("scene_en") or "").strip() if egg else ""
+        if scene_txt:
+            parts.append(scene_txt)
+    if text_line:
+        parts.append(text_line)
     return compose_bot_prompt(appearance, ", ".join(parts), lang, fmt)
 
 
@@ -373,9 +453,20 @@ BOT_CARD_NEGATIVE = (
 )
 
 
-def negative_prompt_for(scene: str) -> str:
-    """按场景给内置负向提示词（卡牌场景额外排除不对称/裁边框）。"""
-    return BOT_CARD_NEGATIVE if scene == "card" else BOT_NEGATIVE
+_TEXT_NEG_FRAGMENTS = ("text, letters, ", "text, letters,")
+
+
+def negative_prompt_for(scene: str, with_text: bool = False) -> str:
+    """按场景给内置负向提示词（卡牌场景额外排除不对称/裁边框）。
+
+    with_text=True 时移除「text / letters」两项：节日彩蛋要求画面写一句文字，
+    继续排除文字会把模型要画的字一起压掉；水印/签名/logo 仍保留排除。
+    """
+    base = BOT_CARD_NEGATIVE if scene == "card" else BOT_NEGATIVE
+    if with_text:
+        for frag in _TEXT_NEG_FRAGMENTS:
+            base = base.replace(frag, "")
+    return base
 
 
 # ---------- 引用星语卡片 → 底图原图定位辅助 ----------

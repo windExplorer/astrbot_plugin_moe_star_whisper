@@ -80,6 +80,7 @@ $includeList = @(
     "fortune.py",
     "lexicon.py",
     "lunar.py",
+    "festival.py",
     "store.py",
     "webui_api.py",
     "card.py",

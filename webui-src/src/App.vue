@@ -95,6 +95,7 @@ const MENU = [
   { key: "/pushes", label: "📨 推送记录" },
   { key: "/stats", label: "📈 数据统计" },
   { key: "/user", label: "🙋 用户查询" },
+  { key: "/calendar", label: "📅 节日日历" },
   { key: "/config", label: "⚙️ 参数配置" },
   { key: "/debug", label: "🧪 调试工具" },
 ];
