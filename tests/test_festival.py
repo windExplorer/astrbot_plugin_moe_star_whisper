@@ -150,15 +150,16 @@ def main() -> int:
     brief_zh = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "zh", "tags",
                                    seed, 12, egg=egg, text_phrase=phrase)
     check("端午" in brief_zh and "龙舟" in brief_zh, "中文简报应带节日名称与画面元素")
-    check("角色本人必须换上" in brief_zh and "艾草香囊" in brief_zh,
-          "中文简报必须明确要求角色换上节日穿搭与配饰")
+    check("自由发挥" in brief_zh and "灵感参考" in brief_zh and "不要照抄" in brief_zh,
+          "中文简报必须让 LLM 自由发挥设计节日穿搭，参考文案只作灵感")
     check(phrase["zh"] in brief_zh, "中文简报应给出要写的具体文字")
     brief_en = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "en", "tags",
                                    seed, 12, egg=egg, text_phrase=phrase)
     check(egg["name_en"] in brief_en and phrase["en"] in brief_en,
           "英文简报应带英文节日名与英文短语")
-    check("character herself MUST dress" in brief_en,
-          "英文简报必须明确要求角色换上节日穿搭")
+    check("Be creative" in brief_en and "only inspiration" in brief_en
+          and "do NOT copy" in brief_en,
+          "英文简报必须让 LLM 自由发挥，参考文案仅作灵感")
     no_text = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "en", "tags",
                                   seed, 12, egg=egg, text_phrase=None)
     check("do NOT add text" in no_text, "未抽中文字时要保留「不要写文字」规则")

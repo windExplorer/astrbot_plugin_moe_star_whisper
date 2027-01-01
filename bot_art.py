@@ -280,18 +280,21 @@ def _festival_line(egg: dict, lang: str, text_phrase: dict = None,
         line = f"节日彩蛋：今天是「{name}」"
         if custom:
             line += f"（习俗：{custom}）"
+        line += ("。请围绕这个节日自由发挥：为角色本人设计贴合主题的穿搭、配饰与发型，"
+                 "并安排呼应的场景与氛围，不要只加背景道具；角色不能还穿日常衣服")
         if scene_txt:
-            line += (f"。角色本人必须换上对应节日/时令的穿搭与配饰，并置身对应场景"
-                     f"（不是只在背景里加道具）：{scene_txt}")
+            line += f"。下面只是灵感参考，不要照抄原句，可自由改写、增删：{scene_txt}"
         return line
     en_name = egg.get("name_en") or name
     line = f"Festival theme: today is {en_name}"
     if custom:
         line += f" (custom: {custom})"
+    line += (". Be creative: design a festive outfit, accessories and hairstyle that fit "
+             "the theme for the character herself, and stage the matching scene and "
+             "atmosphere; never just add background props while keeping daily clothes")
     if scene_txt:
-        line += (". The character herself MUST dress in the matching festive outfit and "
-                 "accessories and be placed in this themed setting (not just background props): "
-                 + scene_txt)
+        line += (". The following is only inspiration, do NOT copy it verbatim, feel free "
+                 "to rewrite, add or drop details: " + scene_txt)
     return line
 
 
@@ -379,8 +382,8 @@ def bot_system_hint(lang: str, scene: str, style: str, text_allowed: bool = Fals
                 "外貌由外部硬锚点保证，你只写姿态、服装、场景、镜头、光影与氛围，"
                 "不得改写或新增角色的发色、瞳色、发型与五官，不得画成另一个人；"
                 "画面里只有这一位角色，禁止出现男性或第二个人；"
-                "节日彩蛋有换装要求时，必须把角色的节日穿搭、配饰与场景环境一起落实，"
-                "不能只加背景道具而让角色穿日常衣服；"
+                "节日彩蛋只给主题和灵感参考，你要自行发挥设计角色的节日穿搭、配饰与场景，"
+                "不要照抄参考文案，也不要只加背景道具而让角色穿日常衣服；"
                 + text_rule + "只输出提示词本身，不要任何解释。")
     text_rule = ("Except for the single specified phrase, add no other text; still no watermark "
                  "or signature. " if text_allowed else
@@ -391,9 +394,10 @@ def bot_system_hint(lang: str, scene: str, style: str, text_allowed: bool = Fals
             "hard anchor: never rewrite or invent her hair, eyes, face or features, "
             "never turn her into another character. Only describe pose, outfit, "
             "location, camera, lighting and atmosphere. Only one girl in frame, "
-            "no males, no second person. When a festival theme specifies an outfit, "
-            "the character must actually wear that festive outfit and accessories in the "
-            "themed setting, never just add background props while keeping daily clothes. "
+            "no males, no second person. For a festival theme, use the theme and "
+            "inspiration freely: invent the character's festive outfit, accessories and "
+            "scene yourself, do not copy the reference wording, and never just add "
+            "background props while keeping daily clothes. "
             + text_rule + "Output ONLY the prompt itself.")
 
 
