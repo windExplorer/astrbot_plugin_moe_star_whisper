@@ -27,6 +27,7 @@ def main() -> int:
     for label, table in (("公历节日", festival.SOLAR_FESTIVALS),
                          ("农历节日", festival.LUNAR_FESTIVALS),
                          ("春节逐日", festival.SPRING_DAYS),
+                         ("可变节日", festival.MOVEABLE_FESTIVALS),
                          ("节气", festival.JIEQI)):
         for key, item in table.items():
             check(bool(item.get("name") or key in festival.JIEQI),
@@ -39,9 +40,9 @@ def main() -> int:
             check(zh_scene.startswith("角色"),
                   f"{label}.{key} 画面描述必须以角色本人为主语（不是纯背景）")
             check(any(tok in zh_scene for tok in (
-                "穿", "戴", "围", "披", "裙", "衣", "外套", "帽", "发饰", "发卡",
-                "发箍", "围巾", "毛衣", "衬衫", "手套", "耳罩", "披肩", "斗篷",
-                "礼服", "旗袍", "唐装", "汉服", "围裙", "眼镜", "裤", "装")),
+                "穿", "戴", "围", "披", "换", "裙", "衣", "衫", "袄", "袍", "外套",
+                "帽", "发饰", "发卡", "发箍", "围巾", "毛衣", "衬衫", "手套", "耳罩",
+                "披肩", "斗篷", "礼服", "旗袍", "唐装", "汉服", "围裙", "眼镜", "裤", "装")),
                 f"{label}.{key} 画面描述缺少角色节日穿搭/配饰")
             check(("wear" in en_scene or "dressed" in en_scene or "outfit" in en_scene)
                   and "the character" in en_scene,
@@ -56,6 +57,9 @@ def main() -> int:
                   f"{label}.{key} 文字池不应有重复短语")
     check(len(festival.JIEQI) == 24, "二十四节气应齐 24 个")
     check(set(festival.JIEQI) == set(lunar.JIEQI_NAMES), "节气键必须与 lunar.JIEQI_NAMES 一致")
+    for name, item in festival.JIEQI.items():
+        check(bool(str(item.get("custom") or "").strip()),
+              f"节气.{name} 缺少习俗说明（要能交给 LLM 发挥）")
 
     # 2) 关键日期：公历 / 农历 / 除夕 / 春节逐日习俗 / 节气
     egg = festival.egg_for("2026-01-01")
@@ -71,6 +75,44 @@ def main() -> int:
     check(egg2 and egg2["key"] != egg["key"], "春节逐日彩蛋键应随农历日变化")
     egg = festival.egg_for("2026-02-23")
     check(egg and "初七" in egg["name"] and "七宝羹" in egg["custom"], "初七彩蛋应带人日习俗")
+    egg = festival.egg_for("2026-02-24")
+    check(egg and "初八" in egg["name"] and "五谷" in egg["custom"], "初八应带谷日/开工习俗")
+    egg = festival.egg_for("2026-02-25")
+    check(egg and "初九" in egg["name"] and "天公" in egg["custom"], "初九应带天公生习俗")
+    egg = festival.egg_for("2026-02-26")
+    check(egg and "初十" in egg["name"] and "石头" in egg["custom"], "初十应带石头节习俗")
+    # 南北方小年必须分开（不能只写一个「小年」）
+    north = festival.egg_for("2026-02-10")
+    south = festival.egg_for("2026-02-11")
+    check(north and north["name"] == "北方小年" and "祭灶" in north["custom"],
+          "腊月廿三应为北方小年（祭灶/糖瓜）")
+    check(south and south["name"] == "南方小年" and "年糕" in south["custom"],
+          "腊月廿四应为南方小年（掸尘/年糕汤圆）")
+    check(north["key"] != south["key"], "南北方小年应有各自独立彩蛋")
+    # 补全的农历节日
+    for date_str, name, token in (
+        ("2026-04-19", "上巳节", "踏青"),
+        ("2026-07-19", "天贶节", "晒"),
+        ("2026-11-09", "寒衣节", "寒衣"),
+        ("2026-11-23", "下元节", "河灯"),
+    ):
+        egg = festival.egg_for(date_str)
+        check(egg and egg["name"] == name and token in egg["custom"],
+              f"{date_str} 应为{name}且带习俗")
+    # 按星期/节气推导的节日
+    for date_str, name in (
+        ("2026-04-04", "寒食节"),
+        ("2026-05-10", "母亲节"),
+        ("2026-06-21", "父亲节"),
+        ("2026-11-26", "感恩节"),
+    ):
+        egg = festival.egg_for(date_str)
+        check(egg and egg["name"] == name, f"{date_str} 应为{name}")
+    check(festival.egg_for("2026-05-11") is None or festival.egg_for("2026-05-11")["name"] != "母亲节",
+          "母亲节只在 5 月第二个周日")
+    check(festival.egg_for("2026-04-05")["name"] == "清明",
+          "清明当天仍按节气彩蛋且带习俗")
+    check("扫墓" in festival.egg_for("2026-04-05")["custom"], "清明节气应带扫墓踏青习俗")
     egg = festival.egg_for("2026-06-19")
     check(egg and egg["name"] == "端午节", "2026-06-19 应为端午（农历五月初五）")
     check(any("端午安康" == ph[0] for ph in egg["phrases"]), "端午文字池应含端午安康")
@@ -131,6 +173,18 @@ def main() -> int:
           "节日+节气同日：日历都显示，彩蛋以节日为主")
     check(any(ev["date"] == "2026-02-16" for ev in cal["data"]["events"]),
           "本月事件清单应包含除夕")
+    d10 = next(d for d in cal["data"]["days"] if d["date"] == "2026-02-10")
+    d11 = next(d for d in cal["data"]["days"] if d["date"] == "2026-02-11")
+    check(d10["festivals"][0]["name"] == "北方小年"
+          and d11["festivals"][0]["name"] == "南方小年",
+          "日历应分别标出北方小年（廿三）与南方小年（廿四）")
+    cal4 = webui_api._calendar_core(2026, 4, "2026-04-01")
+    m = {d["date"]: d for d in cal4["data"]["days"]}
+    check(m["2026-04-04"]["egg"]["name"] == "寒食节" and m["2026-04-05"]["jieqi"] == "清明",
+          "日历应显示寒食节与清明节气")
+    cal5 = webui_api._calendar_core(2026, 5, "2026-05-01")
+    check(any(d["date"] == "2026-05-10" and d["egg"] and d["egg"]["name"] == "母亲节"
+              for d in cal5["data"]["days"]), "日历应显示母亲节（5 月第二个周日）")
     check(webui_api._calendar_core(1800, 1)["status"] == "error", "超范围年份返回 err")
     check(webui_api._calendar_core(2026, 13)["status"] == "error", "非法月份返回 err")
     check(webui_api._calendar_core("x", 1)["status"] == "error", "非数字返回 err")
