@@ -34,6 +34,18 @@ def main() -> int:
             check(bool(str(item.get("scene_zh") or "").strip())
                   and bool(str(item.get("scene_en") or "").strip()),
                   f"{label}.{key} 缺少中/英文画面描述")
+            zh_scene = str(item.get("scene_zh") or "")
+            en_scene = str(item.get("scene_en") or "")
+            check(zh_scene.startswith("角色"),
+                  f"{label}.{key} 画面描述必须以角色本人为主语（不是纯背景）")
+            check(any(tok in zh_scene for tok in (
+                "穿", "戴", "围", "披", "裙", "衣", "外套", "帽", "发饰", "发卡",
+                "发箍", "围巾", "毛衣", "衬衫", "手套", "耳罩", "披肩", "斗篷",
+                "礼服", "旗袍", "唐装", "汉服", "围裙", "眼镜", "裤", "装")),
+                f"{label}.{key} 画面描述缺少角色节日穿搭/配饰")
+            check(("wear" in en_scene or "dressed" in en_scene or "outfit" in en_scene)
+                  and "the character" in en_scene,
+                  f"{label}.{key} 英文画面描述需写明角色穿着与场景")
             phrases = item.get("phrases") or []
             check(len(phrases) >= 3, f"{label}.{key} 文字池至少 3 条（避免千篇一律）")
             for ph in phrases:
@@ -67,6 +79,9 @@ def main() -> int:
     egg = festival.egg_for("2026-12-22")
     check(egg and egg["kind"] == "jieqi" and egg["name"] == "冬至",
           "2026-12-22 冬至应按节气出彩蛋")
+    xmas = festival.egg_for("2026-12-25")
+    check(xmas and "圣诞斗篷" in xmas["scene_zh"] and "雪" in xmas["scene_zh"],
+          "圣诞节彩蛋必须让角色换上圣诞穿搭并置身雪景（不是只摆背景）")
     check(festival.egg_for("2026-03-15") is None, "普通日子不应有彩蛋")
     check(festival.egg_for("bad-date") is None, "非法日期应返回 None 不炸")
     check(festival.egg_for("1800-01-01") is None, "超范围年份返回 None 不炸")
@@ -135,17 +150,22 @@ def main() -> int:
     brief_zh = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "zh", "tags",
                                    seed, 12, egg=egg, text_phrase=phrase)
     check("端午" in brief_zh and "龙舟" in brief_zh, "中文简报应带节日名称与画面元素")
+    check("角色本人必须换上" in brief_zh and "艾草香囊" in brief_zh,
+          "中文简报必须明确要求角色换上节日穿搭与配饰")
     check(phrase["zh"] in brief_zh, "中文简报应给出要写的具体文字")
     brief_en = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "en", "tags",
                                    seed, 12, egg=egg, text_phrase=phrase)
     check(egg["name_en"] in brief_en and phrase["en"] in brief_en,
           "英文简报应带英文节日名与英文短语")
+    check("character herself MUST dress" in brief_en,
+          "英文简报必须明确要求角色换上节日穿搭")
     no_text = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "en", "tags",
                                   seed, 12, egg=egg, text_phrase=None)
     check("do NOT add text" in no_text, "未抽中文字时要保留「不要写文字」规则")
     local = bot_art.local_bot_prompt("life", "realistic", "1girl", {"grade": "吉"},
                                      "zh", "tags", seed, 12, egg=egg, text_phrase=phrase)
-    check("端午" in local and phrase["zh"] in local, "本地兜底也要带节日彩蛋与文字")
+    check("端午" in local and phrase["zh"] in local and "艾草香囊" in local,
+          "本地兜底也要带节日角色穿搭彩蛋与文字")
     check("text, letters" in bot_art.negative_prompt_for("selfie"),
           "未写文字时负向词应继续排除 text/letters")
     nt = bot_art.negative_prompt_for("selfie", with_text=True)

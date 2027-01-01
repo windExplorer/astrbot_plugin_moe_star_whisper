@@ -49,8 +49,8 @@ def _p(zh: str, en: str) -> tuple[str, str]:
 SOLAR_FESTIVALS = {
     "01-01": {
         "name": "元旦", "en": "New Year's Day",
-        "scene_zh": "画面融入新年元素：翻到新一页的日历、气球彩带与晨光，清新明亮，透着新开始的气息",
-        "scene_en": "new year elements in frame: a calendar page turning, balloons and streamers, bright morning light, fresh hopeful start-of-year mood",
+        "scene_zh": "角色换上新年红白针织外套、系流苏围巾并戴贝雷帽，手拿写着新年数字的小日历，置身晨光气球与彩带装点的清新场景",
+        "scene_en": "the character wears a red-and-white New Year knit coat, fringed scarf and beret, holding a small calendar with the new year number, in a bright morning scene with balloons and streamers",
         "phrases": [
             _p("元旦快乐", "Happy New Year"),
             _p("新的一年，先开心", "New year, new joy"),
@@ -62,8 +62,8 @@ SOLAR_FESTIVALS = {
     },
     "02-14": {
         "name": "情人节", "en": "Valentine's Day",
-        "scene_zh": "画面点缀玫瑰、心形灯串与巧克力礼盒，暖粉色柔光，甜而不腻的浪漫氛围",
-        "scene_en": "roses, heart-shaped string lights and a box of chocolates, warm soft pink lighting, sweet romantic atmosphere",
+        "scene_zh": "角色换上粉色心形针织毛衣与蕾丝短裙、戴爱心发夹，手捧玫瑰花束，置身巧克力礼盒与暖粉灯串环绕的浪漫场景",
+        "scene_en": "the character wears a pink heart-knit sweater, lace skirt and heart hairclip, holding a rose bouquet, surrounded by chocolates and warm pink string lights",
         "phrases": [
             _p("情人节快乐", "Happy Valentine's Day"),
             _p("今天的心动是玫瑰味的", "Rose-scented heartbeat"),
@@ -74,8 +74,8 @@ SOLAR_FESTIVALS = {
     },
     "03-08": {
         "name": "妇女节", "en": "Women's Day",
-        "scene_zh": "画面搭配鲜花、柔和春日光线与轻盈薄纱，优雅从容地展现自信气质",
-        "scene_en": "fresh flowers, soft spring light and airy fabric, elegant confident mood",
+        "scene_zh": "角色换上优雅碎花连衣裙、披轻薄披肩并戴珍珠耳饰，手捧鲜花，站在柔和春日光线与花瓣飘落的花园里",
+        "scene_en": "the character wears an elegant floral dress, light shawl and pearl earrings, holding flowers in a soft spring garden with drifting petals",
         "phrases": [
             _p("妇女节快乐", "Happy Women's Day"),
             _p("今天把温柔留给自己", "Be gentle to yourself today"),
@@ -86,8 +86,8 @@ SOLAR_FESTIVALS = {
     },
     "03-12": {
         "name": "植树节", "en": "Arbor Day",
-        "scene_zh": "画面出现嫩芽、小树苗与浇水壶，清新绿色调，户外园艺的轻快感",
-        "scene_en": "green sprouts, a sapling and a watering can, fresh green palette, light gardening mood",
+        "scene_zh": "角色换上浅绿园艺围裙与棉麻衬衫、戴草帽和帆布手套，手持小铲与水壶，蹲在嫩芽树苗旁的春日草地",
+        "scene_en": "the character wears a light green gardening apron, cotton-linen shirt, straw hat and canvas gloves, holding a trowel and watering can beside saplings on a spring lawn",
         "phrases": [
             _p("植树节快乐", "Happy Arbor Day"),
             _p("种下一颗小愿望", "Plant a little wish"),
@@ -97,8 +97,8 @@ SOLAR_FESTIVALS = {
     },
     "04-01": {
         "name": "愚人节", "en": "April Fools' Day",
-        "scene_zh": "画面俏皮搞怪：彩色纸屑、假面面具与小恶作剧道具，活泼欢乐的气氛",
-        "scene_en": "playful prank props, colorful confetti and a masquerade mask, lively mischievous mood",
+        "scene_zh": "角色戴俏皮小丑鼻与彩色纸屑发饰、穿明亮撞色卫衣，手持恶作剧礼盒，站在彩带纸屑飞舞的欢乐街角",
+        "scene_en": "the character wears a playful clown nose, confetti hair accessories and a bright color-block hoodie, holding a prank gift box on a confetti-filled street corner",
         "phrases": [
             _p("愚人节快乐", "April Fools' Day"),
             _p("骗你的，好运是真的", "Gotcha, the luck is real"),
@@ -108,8 +108,8 @@ SOLAR_FESTIVALS = {
     },
     "04-23": {
         "name": "世界读书日", "en": "World Book Day",
-        "scene_zh": "画面围绕翻开的书页、书堆与窗边书桌，纸张与墨香的安静氛围",
-        "scene_en": "open books, stacked volumes and a window-side desk, quiet paper-and-ink atmosphere",
+        "scene_zh": "角色换上学院风衬衫与针织背心、戴细框眼镜，怀抱翻开的书，坐在窗边书桌与书堆之间，阳光洒在书页上",
+        "scene_en": "the character wears a preppy shirt and knit vest with thin-frame glasses, holding an open book at a window-side desk stacked with books, sunlight on the pages",
         "phrases": [
             _p("读书日快乐", "Happy Reading Day"),
             _p("今天翻一页也算赢", "One page counts"),
@@ -119,8 +119,8 @@ SOLAR_FESTIVALS = {
     },
     "05-01": {
         "name": "劳动节", "en": "Labor Day",
-        "scene_zh": "画面是悠闲的假日野餐或窗边休息，阳光草坪、饮料与惬意神态",
-        "scene_en": "relaxed holiday picnic or window-side rest, sunny lawn, cold drinks and cozy mood",
+        "scene_zh": "角色换上清爽条纹短袖与亚麻长裙、戴草编遮阳帽，手提野餐篮，坐在阳光草坪的野餐垫上",
+        "scene_en": "the character wears a fresh striped short-sleeve top, linen skirt and straw sun hat, carrying a picnic basket on a sunny lawn picnic blanket",
         "phrases": [
             _p("劳动节快乐", "Happy Labor Day"),
             _p("今天连星星都放假", "Even stars rest today"),
@@ -130,8 +130,8 @@ SOLAR_FESTIVALS = {
     },
     "05-04": {
         "name": "青年节", "en": "Youth Day",
-        "scene_zh": "画面带青春气息：单车、球场或街角奔跑的瞬间，阳光与风感十足",
-        "scene_en": "youthful energy: a bicycle, sports field or running on a street corner, sunlight and wind",
+        "scene_zh": "角色换上运动卫衣与短裙、扎高马尾并戴棒球帽，跨上单车或抱球站在阳光球场边，青春感十足",
+        "scene_en": "the character wears a sporty sweatshirt, short skirt, high ponytail and baseball cap, with a bicycle or ball by a sunny sports field, full of youthful energy",
         "phrases": [
             _p("青年节快乐", "Happy Youth Day"),
             _p("你还有无限可能", "Still unlimited possibilities"),
@@ -141,8 +141,8 @@ SOLAR_FESTIVALS = {
     },
     "05-20": {
         "name": "520", "en": "520 Day",
-        "scene_zh": "画面用爱心气球、花束与暖色小灯装饰，告白般温柔的场景",
-        "scene_en": "heart balloons, a bouquet and warm fairy lights, tender confession-like scene",
+        "scene_zh": "角色换上温柔奶油色针织开衫与百褶裙、戴心形项链，怀抱花束站在爱心气球与暖色小灯装饰的街角",
+        "scene_en": "the character wears a soft cream knit cardigan, pleated skirt and heart necklace, holding a bouquet among heart balloons and warm fairy lights",
         "phrases": [
             _p("520，要开心呀", "520, be happy"),
             _p("记得给自己说句好话", "Say something kind to yourself"),
@@ -153,8 +153,8 @@ SOLAR_FESTIVALS = {
     },
     "06-01": {
         "name": "儿童节", "en": "Children's Day",
-        "scene_zh": "画面充满糖果、彩色气球与游乐场元素，天真烂漫的童趣氛围",
-        "scene_en": "candies, colorful balloons and playground elements, innocent playful childhood mood",
+        "scene_zh": "角色换上背带裤与泡泡袖上衣、戴糖果色发卡，手拿棒棒糖和彩色气球，站在童趣十足的游乐场前",
+        "scene_en": "the character wears overalls, puff-sleeve top and candy-colored hairclips, holding a lollipop and colorful balloons in front of a playful playground",
         "phrases": [
             _p("儿童节快乐", "Happy Children's Day"),
             _p("今天允许幼稚一点", "A little childish today"),
@@ -165,8 +165,8 @@ SOLAR_FESTIVALS = {
     },
     "09-01": {
         "name": "开学季", "en": "Back to School",
-        "scene_zh": "画面出现书包、文具与新本子，校园走廊或教室窗边，清爽的开学气息",
-        "scene_en": "school bag, stationery and a new notebook, campus hallway or classroom window, fresh back-to-school mood",
+        "scene_zh": "角色换上校服外套与百褶裙（或衬衫领带）、背着双肩书包，抱着新本子站在校园走廊与教室窗边",
+        "scene_en": "the character wears a school blazer and pleated skirt (or shirt and tie), a backpack and new notebooks, in a campus hallway by a classroom window",
         "phrases": [
             _p("开学快乐", "Back to school"),
             _p("新本子的第一页", "First page of a new notebook"),
@@ -176,8 +176,8 @@ SOLAR_FESTIVALS = {
     },
     "09-10": {
         "name": "教师节", "en": "Teachers' Day",
-        "scene_zh": "画面带黑板、粉笔、书本与感谢卡片，教室里温柔怀旧的氛围",
-        "scene_en": "blackboard, chalk, books and thank-you cards, warm nostalgic classroom mood",
+        "scene_zh": "角色换上温柔衬衫与及膝裙、戴细框眼镜，手捧感谢贺卡与一束花，站在黑板粉笔与书堆的教室里",
+        "scene_en": "the character wears a gentle blouse, knee-length skirt and thin glasses, holding a thank-you card and flowers in a classroom with chalkboard and books",
         "phrases": [
             _p("教师节快乐", "Happy Teachers' Day"),
             _p("说声谢谢", "Say thank you"),
@@ -187,8 +187,8 @@ SOLAR_FESTIVALS = {
     },
     "10-01": {
         "name": "国庆节", "en": "National Day",
-        "scene_zh": "画面点缀鲜红旗帜、节日灯笼与烟花，街景热闹喜庆，氛围明亮大气",
-        "scene_en": "red flags, festive lanterns and fireworks, lively bright street celebration",
+        "scene_zh": "角色换上红色中式立领外套或红白连衣裙、戴节日发饰，手持小国旗，站在灯笼与烟花映照的热闹街景中",
+        "scene_en": "the character wears a red Chinese-style stand-collar jacket or red-and-white dress with festive hair accessories, holding a small flag on a lively street with lanterns and fireworks",
         "phrases": [
             _p("国庆快乐", "Happy National Day"),
             _p("假期比星轨还长", "Holiday longer than a star trail"),
@@ -199,8 +199,8 @@ SOLAR_FESTIVALS = {
     },
     "10-31": {
         "name": "万圣夜", "en": "Halloween",
-        "scene_zh": "画面是南瓜灯、女巫帽、糖果与小幽灵装饰，橘紫撞色的奇幻派对感",
-        "scene_en": "jack-o'-lanterns, a witch hat, candies and little ghost decorations, orange-and-purple fantasy party",
+        "scene_zh": "角色戴上尖顶女巫帽与蝙蝠发饰、穿上橘黑配色的万圣斗篷短裙，提南瓜灯糖果篮，置身幽灵与南瓜灯装饰的奇幻街角",
+        "scene_en": "the character wears a pointed witch hat, bat hairpins and an orange-black Halloween cape dress, carrying a pumpkin candy bucket among ghosts and jack-o'-lanterns",
         "phrases": [
             _p("万圣夜快乐", "Happy Halloween"),
             _p("糖果装满口袋", "Candy in every pocket"),
@@ -210,8 +210,8 @@ SOLAR_FESTIVALS = {
     },
     "11-11": {
         "name": "双十一", "en": "Double 11",
-        "scene_zh": "画面出现快递盒、购物袋与小彩带，轻松搞笑的血拼日常感",
-        "scene_en": "parcels, shopping bags and little ribbons, lighthearted shopping-day vibe",
+        "scene_zh": "角色换上休闲卫衣与短裙、戴毛绒发箍，怀抱快递盒与购物袋，站在堆满包裹的居家客厅里",
+        "scene_en": "the character wears a casual hoodie, short skirt and fluffy headband, hugging parcel boxes and shopping bags in a living room full of packages",
         "phrases": [
             _p("双十一快乐", "Happy Double 11"),
             _p("购物车可以满，心情别透支", "Fill the cart, not your stress"),
@@ -221,8 +221,8 @@ SOLAR_FESTIVALS = {
     },
     "12-24": {
         "name": "平安夜", "en": "Christmas Eve",
-        "scene_zh": "画面是圣诞树、苹果与温暖灯串，窗外飘雪，安静温馨的平安夜",
-        "scene_en": "Christmas tree, apples and warm string lights, snow outside the window, peaceful cozy evening",
+        "scene_zh": "角色换上红白圣诞毛衣与格纹短裙、戴毛绒鹿角发箍，手持红苹果，站在圣诞树与暖灯串旁，窗外飘雪",
+        "scene_en": "the character wears a red-and-white Christmas sweater, plaid skirt and fluffy antler headband, holding a red apple beside a Christmas tree and warm string lights with snow outside",
         "phrases": [
             _p("平安夜快乐", "Merry Christmas Eve"),
             _p("苹果和好运都给你", "Apple and luck for you"),
@@ -232,8 +232,8 @@ SOLAR_FESTIVALS = {
     },
     "12-25": {
         "name": "圣诞节", "en": "Christmas",
-        "scene_zh": "画面有圣诞老人、礼物盒、麋鹿与雪景，红绿金配色，欢乐圣诞气氛",
-        "scene_en": "Santa, gift boxes, reindeer and snowy scenery, red-green-gold palette, joyful Christmas mood",
+        "scene_zh": "角色换上红色圣诞斗篷或圣诞短裙套装、戴鹿角发箍与白绒边手套，站在圣诞树与礼物盒之间，雪花与暖黄灯串环绕",
+        "scene_en": "the character wears a red Christmas cape or Santa-style dress set, antler headband and white fluffy gloves, among a Christmas tree, gift boxes, falling snow and warm golden lights",
         "phrases": [
             _p("圣诞快乐", "Merry Christmas"),
             _p("袜子里有惊喜", "Surprise in your stocking"),
@@ -243,8 +243,8 @@ SOLAR_FESTIVALS = {
     },
     "12-31": {
         "name": "跨年夜", "en": "New Year's Eve",
-        "scene_zh": "画面是跨年烟花、倒计时数字与城市夜景，金色与星蓝交织的期待感",
-        "scene_en": "countdown fireworks, glowing numbers and city night skyline, gold and starry blue anticipation",
+        "scene_zh": "角色换上闪亮亮片小礼服或星蓝大衣、戴星形发饰，手持倒计时荧光棒，站在烟花与城市夜景前迎新年",
+        "scene_en": "the character wears a sparkling sequin party dress or starry blue coat with star hairpins, holding a glow stick before fireworks and a city night skyline",
         "phrases": [
             _p("跨年快乐", "Happy New Year's Eve"),
             _p("旧账清零，新页留给你", "New page, fresh start"),
@@ -262,8 +262,8 @@ LUNAR_FESTIVALS = {
     "chuxi": {
         "name": "除夕", "en": "Chinese New Year's Eve",
         "custom": "守岁、贴春联、吃年夜饭、放烟花",
-        "scene_zh": "画面融入除夕年俗：红灯笼、春联、丰盛年夜饭与窗外烟花，温暖热闹的守岁夜",
-        "scene_en": "New Year's Eve customs: red lanterns, spring couplets, a rich reunion dinner and fireworks outside, warm festive night",
+        "scene_zh": "角色换上红色中式新年唐装或红裙、戴绒球发饰，手捧饺子或红包，置身红灯笼、春联、年夜饭与窗外烟花的守岁夜",
+        "scene_en": "the character wears a red Chinese New Year tang jacket or red dress with fluffy hair ornaments, holding dumplings or a red packet, amid red lanterns, couplets, reunion dinner and fireworks outside",
         "phrases": [
             _p("除夕快乐", "Happy New Year's Eve"),
             _p("旧的一年到此为止", "Old year ends here"),
@@ -275,8 +275,8 @@ LUNAR_FESTIVALS = {
     "1-1": {
         "name": "春节", "en": "Spring Festival",
         "custom": "大年初一拜年、穿新衣、收红包、放鞭炮",
-        "scene_zh": "画面融入春节年味：红灯笼、福字、红包与新衣，喜庆的红色金色配色，热闹的新年街景",
-        "scene_en": "Spring Festival atmosphere: red lanterns, paper 'fu' decorations, red packets and new clothes, festive red-and-gold palette, lively New Year streets",
+        "scene_zh": "角色换上红色新年唐装或红白毛呢短裙、戴红发结，手持红包，站在红灯笼、福字与鞭炮屑装点的喜庆街景里",
+        "scene_en": "the character wears a red Lunar New Year tang suit or red-and-white wool skirt with red hair bows, holding red packets amid red lanterns, 'fu' characters and firecracker scraps",
         "phrases": [
             _p("春节快乐", "Happy Spring Festival"),
             _p("新年快乐，万事如意", "Happy New Year, all the best"),
@@ -289,8 +289,8 @@ LUNAR_FESTIVALS = {
     "1-15": {
         "name": "元宵节", "en": "Lantern Festival",
         "custom": "赏花灯、猜灯谜、吃汤圆",
-        "scene_zh": "画面是元宵花灯、汤圆与灯谜纸条，暖黄灯光下的团圆夜景",
-        "scene_en": "Lantern Festival: glowing lanterns, tangyuan and riddle slips, warm yellow light in a reunion night scene",
+        "scene_zh": "角色换上暖色改良旗袍或红色针织裙、戴花灯发饰，手提兔子花灯，置身花灯、汤圆与灯谜纸条的元宵夜市",
+        "scene_en": "the character wears a warm-toned modern qipao or red knit dress with lantern hair ornaments, carrying a rabbit lantern in a Lantern Festival night market with tangyuan and riddles",
         "phrases": [
             _p("元宵节快乐", "Happy Lantern Festival"),
             _p("汤圆吃两个，好事成双", "Two tangyuan, double luck"),
@@ -301,8 +301,8 @@ LUNAR_FESTIVALS = {
     "2-2": {
         "name": "龙头节", "en": "Dragon Head Raising Day",
         "custom": "剃龙头、吃春饼、引龙回",
-        "scene_zh": "画面带中国龙元素、春饼与柳芽，春回大地的传统民俗感",
-        "scene_en": "Chinese dragon motifs, spring pancakes and willow buds, traditional folk feel of returning spring",
+        "scene_zh": "角色换上新春中式小褂或浅绿春装、戴龙角发饰，手拿春饼，站在柳芽与舞龙装饰的春日街口",
+        "scene_en": "the character wears a fresh Chinese-style jacket or light green spring outfit with dragon-horn hair accessories, holding a spring pancake by willows and dragon-dance decorations",
         "phrases": [
             _p("二月二龙抬头", "Dragon raises its head"),
             _p("剪掉旧的烦恼", "Trim away old worries"),
@@ -313,8 +313,8 @@ LUNAR_FESTIVALS = {
     "5-5": {
         "name": "端午节", "en": "Dragon Boat Festival",
         "custom": "赛龙舟、吃粽子、挂艾草、佩香囊",
-        "scene_zh": "画面有龙舟、粽子、艾草与香囊，青翠的水边与清爽端午气息",
-        "scene_en": "dragon boats, zongzi, mugwort and sachets, fresh waterside greenery and Dragon Boat Festival mood",
+        "scene_zh": "角色换上青绿色汉元素裙装或清爽夏装、佩艾草香囊与五彩绳，手拿粽子，站在龙舟、艾草与荷叶水边",
+        "scene_en": "the character wears a teal Chinese-style dress or fresh summer outfit with mugwort sachet and colorful string bracelet, holding zongzi by a waterside dragon boat and mugwort",
         "phrases": [
             _p("端午安康", "Dragon Boat Festival blessings"),
             _p("粽子咸甜都好", "Sweet or savory zongzi, both good"),
@@ -326,8 +326,8 @@ LUNAR_FESTIVALS = {
     "7-7": {
         "name": "七夕", "en": "Qixi Festival",
         "custom": "拜织女、观星、乞巧",
-        "scene_zh": "画面是鹊桥、银河、花灯与粉色星光，浪漫的夏夜星空",
-        "scene_en": "magpie bridge, milky way, floating lanterns and pink starlight, romantic summer starry night",
+        "scene_zh": "角色换上粉色仙女风长裙或汉服、戴星星发饰与流苏耳坠，手提花灯，站在鹊桥灯影与银河星空下",
+        "scene_en": "the character wears a pink fairy-style long dress or hanfu with star hairpins and tassel earrings, carrying a lantern beneath a magpie-bridge glow and milky way",
         "phrases": [
             _p("七夕快乐", "Happy Qixi"),
             _p("被星星照着的人", "Watched over by the stars"),
@@ -339,8 +339,8 @@ LUNAR_FESTIVALS = {
     "7-15": {
         "name": "中元夜", "en": "Ghost Festival",
         "custom": "放河灯、祭祖追思",
-        "scene_zh": "画面是静静流淌的河灯、月色与薄雾，安静温柔又带一点神秘",
-        "scene_en": "quiet floating river lanterns, moonlight and soft mist, calm gentle mysterious mood",
+        "scene_zh": "角色换上素雅浅色长裙或青灰汉服、戴素银发簪，手提一盏河灯，站在月色薄雾与静静流淌的河边",
+        "scene_en": "the character wears a plain light-colored long dress or blue-grey hanfu with a silver hairpin, holding a river lantern by moonlight and misty water",
         "phrases": [
             _p("中元夜", "Ghost Festival night"),
             _p("给想念的人留一盏灯", "A lantern for those we miss"),
@@ -351,8 +351,8 @@ LUNAR_FESTIVALS = {
     "8-15": {
         "name": "中秋节", "en": "Mid-Autumn Festival",
         "custom": "赏月、吃月饼、挂灯笼、赏桂花",
-        "scene_zh": "画面是满月、月饼、桂花与玉兔灯，暖金色月光下的团圆夜色",
-        "scene_en": "full moon, mooncakes, osmanthus and rabbit lanterns, warm golden moonlight reunion night",
+        "scene_zh": "角色换上暖金或月白色改良汉服/旗袍、戴玉兔与桂花发饰，手提兔子灯并捧月饼，置身满月、桂花与灯笼下的团圆夜",
+        "scene_en": "the character wears warm gold or moon-white modern hanfu/qipao with jade-rabbit and osmanthus hair ornaments, carrying a rabbit lantern and mooncake under a full moon and lanterns",
         "phrases": [
             _p("中秋快乐", "Happy Mid-Autumn"),
             _p("月亮很圆，运气也圆", "Full moon, full luck"),
@@ -364,8 +364,8 @@ LUNAR_FESTIVALS = {
     "9-9": {
         "name": "重阳节", "en": "Double Ninth Festival",
         "custom": "登高、赏菊、插茱萸",
-        "scene_zh": "画面有秋日菊花、山径登高与茱萸，秋高气爽的温暖色调",
-        "scene_en": "autumn chrysanthemums, a hilltop path and dogwood sprigs, crisp golden autumn tones",
+        "scene_zh": "角色换上秋日针织开衫与长裙、戴菊花发饰，手持茱萸枝，站在菊花丛与登高山径的秋色里",
+        "scene_en": "the character wears an autumn knit cardigan, long skirt and chrysanthemum hairpiece, holding a dogwood sprig among chrysanthemums on a golden autumn hillside path",
         "phrases": [
             _p("重阳安康", "Chongyang blessings"),
             _p("登高望远", "Climb high, look far"),
@@ -376,8 +376,8 @@ LUNAR_FESTIVALS = {
     "12-8": {
         "name": "腊八节", "en": "Laba Festival",
         "custom": "熬腊八粥、泡腊八蒜",
-        "scene_zh": "画面是一碗热腾腾的腊八粥与窗边冬日光，暖色调，年味开始预热",
-        "scene_en": "a steaming bowl of Laba porridge by a winter window, warm tones, pre-New-Year coziness",
+        "scene_zh": "角色换上厚实毛衣与围裙、戴毛茸茸耳罩，手捧一碗热腾腾的腊八粥，坐在冬日窗边暖光里",
+        "scene_en": "the character wears a thick sweater, apron and fluffy earmuffs, holding a steaming bowl of Laba porridge by a warm winter window",
         "phrases": [
             _p("腊八快乐", "Happy Laba Festival"),
             _p("一碗热粥暖到心里", "A warm bowl of porridge"),
@@ -388,8 +388,8 @@ LUNAR_FESTIVALS = {
     "12-23": {
         "name": "小年", "en": "Little New Year",
         "custom": "祭灶、吃糖瓜、扫尘",
-        "scene_zh": "画面带灶糖、窗花与扫尘后的整洁小屋，浓浓年味正开场",
-        "scene_en": "stove candy, paper-cut window flowers and a freshly cleaned cozy room, New Year mood beginning",
+        "scene_zh": "角色换上红色居家毛衣、戴糖瓜色发饰，手拿灶糖与窗花，站在贴了红色窗花的整洁小屋里",
+        "scene_en": "the character wears a red cozy sweater and candy-colored hair ornaments, holding stove candy and paper-cut window flowers in a tidy little room",
         "phrases": [
             _p("小年快乐", "Happy Little New Year"),
             _p("年味开始浓了", "Festive mood thickens"),
@@ -405,8 +405,8 @@ SPRING_DAYS = {
     "1-2": {
         "name": "春节·正月初二", "en": "Spring Festival Day 2",
         "custom": "回娘家、走亲戚、带礼盒拜年",
-        "scene_zh": "画面融入春节走亲戚的年味：手提礼盒与新衣，红灯笼沿街挂起，亲切热闹",
-        "scene_en": "Spring Festival family-visit mood: carrying gift boxes in new clothes, red lanterns along the street, warm lively scene",
+        "scene_zh": "角色换上走亲戚的红色呢外套与格纹裙、戴贝雷帽，手提新年礼盒，走在挂着红灯笼的春节街巷",
+        "scene_en": "the character wears a red wool coat, plaid skirt and beret for family visits, carrying New Year gift boxes on a Spring Festival street with red lanterns",
         "phrases": [
             _p("回娘家啦", "Visiting family"),
             _p("带着好心情出门", "Out with a good mood"),
@@ -417,8 +417,8 @@ SPRING_DAYS = {
     "1-3": {
         "name": "春节·正月初三", "en": "Spring Festival Day 3",
         "custom": "贴赤口、少出门、睡个懒觉",
-        "scene_zh": "画面是春节宅家的松弛感：红纸赤口、暖灯与软绵绵的沙发，安静又舒服",
-        "scene_en": "relaxed staying-home Spring Festival: red paper charms, warm lamp and soft sofa, quiet and cozy",
+        "scene_zh": "角色换上宽松居家卫衣与棉质长裤、戴毛绒发箍，抱着抱枕和红纸赤口，窝在暖灯下的沙发里",
+        "scene_en": "the character wears a loose loungewear hoodie, cotton pants and fluffy headband, hugging a cushion and red paper charm on a warm lamp-lit sofa",
         "phrases": [
             _p("初三睡到自然醒", "Sleep in on day three"),
             _p("贴张赤口，少说两句", "Hush the gossip"),
@@ -429,8 +429,8 @@ SPRING_DAYS = {
     "1-4": {
         "name": "春节·正月初四", "en": "Spring Festival Day 4",
         "custom": "迎灶神、接好运、打扫屋子",
-        "scene_zh": "画面融入迎灶神的年俗：灶台烟火气、红烛与干净的厨房，暖融融的家常感",
-        "scene_en": "kitchen-god welcome customs: warm stove, red candles and a tidy kitchen, cozy homey mood",
+        "scene_zh": "角色换上中式红色家居服与围裙、戴小花发卡，手捧热茶站在灶台烟火气与红烛映照的厨房里",
+        "scene_en": "the character wears red Chinese-style loungewear and an apron with small flower hairpins, holding hot tea in a warm kitchen with stove steam and red candles",
         "phrases": [
             _p("迎灶神，接好运", "Welcome the kitchen god"),
             _p("灶火旺旺", "Warm hearth, warm luck"),
@@ -441,8 +441,8 @@ SPRING_DAYS = {
     "1-5": {
         "name": "春节·正月初五", "en": "Spring Festival Day 5",
         "custom": "破五迎财神、吃饺子、放鞭炮",
-        "scene_zh": "画面融入破五年俗：一盘元宝饺子、财神挂饰与红色鞭炮屑，喜气洋洋",
-        "scene_en": "Po Wu customs: a plate of ingot-shaped dumplings, wealth-god ornaments and red firecracker scraps, joyful mood",
+        "scene_zh": "角色换上喜庆红色毛衣与短裙、戴元宝发饰，手端一盘元宝饺子，站在财神挂饰与鞭炮屑装点的门口",
+        "scene_en": "the character wears a festive red sweater and short skirt with ingot-shaped hair ornaments, holding a plate of ingot dumplings by wealth-god decorations and firecracker scraps",
         "phrases": [
             _p("破五啦", "Day five, break the quiet"),
             _p("迎财神，吃饺子", "Welcome wealth, eat dumplings"),
@@ -454,8 +454,8 @@ SPRING_DAYS = {
     "1-6": {
         "name": "春节·正月初六", "en": "Spring Festival Day 6",
         "custom": "送穷、大扫除、开门做生意",
-        "scene_zh": "画面是春节送穷扫尘的场景：干净的窗、扫帚与红福字，清爽迎接新开始",
-        "scene_en": "sending-away-poverty customs: clean windows, a broom and red 'fu' decorations, fresh start mood",
+        "scene_zh": "角色换上轻便居家服与围裙、扎丸子头，手拿扫帚与红福字，站在收拾干净的明亮窗边",
+        "scene_en": "the character wears light loungewear, an apron and a bun hairstyle, holding a broom and red 'fu' character by a clean bright window",
         "phrases": [
             _p("初六送穷", "Send poverty away on day six"),
             _p("大扫除走起", "Time to tidy up"),
@@ -466,8 +466,8 @@ SPRING_DAYS = {
     "1-7": {
         "name": "春节·正月初七", "en": "Spring Festival Day 7",
         "custom": "人日吃七宝羹、登高祈福",
-        "scene_zh": "画面是人日的团圆餐桌：七宝羹、彩色蔬菜与家人笑脸，温暖治愈",
-        "scene_en": "Renri reunion table: seven-treasure soup, colorful vegetables and smiling family, warm healing mood",
+        "scene_zh": "角色换上温柔色系针织衫与长裙、戴花朵发饰，手捧一碗七宝羹，坐在摆满彩色蔬菜的团圆餐桌旁",
+        "scene_en": "the character wears a soft-toned knit sweater and long skirt with flower hairpins, holding a bowl of seven-treasure soup at a reunion table with colorful vegetables",
         "phrases": [
             _p("人日快乐", "Happy Renri"),
             _p("人人过生日", "Everyone's birthday"),
@@ -484,8 +484,8 @@ SPRING_DAYS = {
 JIEQI = {
     "小寒": {
         "en": "Minor Cold",
-        "scene_zh": "画面带冬日梅枝、围巾与冒热气的茶杯，清冷空气里的一点暖意",
-        "scene_en": "winter plum branches, a warm scarf and a steaming teacup, a touch of warmth in crisp cold air",
+        "scene_zh": "角色换上厚实米白毛衣、围格纹围巾并戴毛线手套，手捧热茶站在冬日梅枝与清冷空气里",
+        "scene_en": "the character wears a thick cream sweater, plaid scarf and knit gloves, holding hot tea beside winter plum branches in crisp cold air",
         "phrases": [
             _p("小寒安康", "Minor Cold blessings"),
             _p("围巾戴好", "Scarf on tight"),
@@ -494,8 +494,8 @@ JIEQI = {
     },
     "大寒": {
         "en": "Major Cold",
-        "scene_zh": "画面是窗花、落雪与一碗热汤，屋外严寒屋里暖的冬日氛围",
-        "scene_en": "frosted window flowers, falling snow and a bowl of hot soup, cold outside and warm inside",
+        "scene_zh": "角色换上长款羽绒服、戴毛绒耳罩与围巾，手捧一碗热汤，站在落雪窗花与温暖室内交界处",
+        "scene_en": "the character wears a long down coat, fluffy earmuffs and scarf, holding a bowl of hot soup by a snowy frosted window with warm indoor light",
         "phrases": [
             _p("大寒到顶", "Major Cold peaks"),
             _p("春天就不远了", "Spring is near"),
@@ -504,8 +504,8 @@ JIEQI = {
     },
     "立春": {
         "en": "Beginning of Spring",
-        "scene_zh": "画面是初生嫩芽、春风与风筝，浅绿淡粉的春日开头",
-        "scene_en": "first green sprouts, spring breeze and a kite, pale green and soft pink early spring",
+        "scene_zh": "角色换上浅绿针织开衫与碎花长裙、戴嫩芽发饰，手拿风筝线轴站在初生嫩芽与春风里",
+        "scene_en": "the character wears a light green knit cardigan, floral long skirt and sprout hairpins, holding a kite spool among first sprouts in the spring breeze",
         "phrases": [
             _p("立春了", "Spring begins"),
             _p("春天开始发芽", "Spring is sprouting"),
@@ -515,8 +515,8 @@ JIEQI = {
     },
     "雨水": {
         "en": "Rain Water",
-        "scene_zh": "画面是细雨、透明雨伞与被雨洗过的新绿，湿润清新的空气",
-        "scene_en": "light rain, a clear umbrella and rain-washed fresh greenery, damp fresh air",
+        "scene_zh": "角色换上薄款风衣与浅色连衣裙、戴透明雨帽，撑透明雨伞站在细雨与新绿之间",
+        "scene_en": "the character wears a light trench coat, pale dress and clear rain hood, holding a transparent umbrella in drizzle and fresh greenery",
         "phrases": [
             _p("雨水节气", "Rain Water"),
             _p("好运在慢慢攒", "Luck is gathering"),
@@ -526,8 +526,8 @@ JIEQI = {
     },
     "惊蛰": {
         "en": "Awakening of Insects",
-        "scene_zh": "画面有初开的桃花、春雷云层与探头的小虫，万物复苏的动感",
-        "scene_en": "early peach blossoms, spring thunderclouds and peeking little insects, everything awakening",
+        "scene_zh": "角色换上轻便春装外套与长裤、戴桃花发饰，手持小风车站在初开桃花与春雷云层下",
+        "scene_en": "the character wears a light spring jacket and trousers with peach blossom hair ornaments, holding a pinwheel under early peach blossoms and spring thunderclouds",
         "phrases": [
             _p("惊蛰到了", "Insects awaken"),
             _p("万物都醒了", "Everything wakes up"),
@@ -537,8 +537,8 @@ JIEQI = {
     },
     "春分": {
         "en": "Spring Equinox",
-        "scene_zh": "画面是放风筝的草地、盛开的春花与舒展天光，轻快明朗",
-        "scene_en": "a kite-flying meadow, blooming spring flowers and open daylight, light and bright",
+        "scene_zh": "角色换上春日衬衫与背带长裙、戴草帽，手拿风筝，站在盛开春花与草地上",
+        "scene_en": "the character wears a spring shirt, pinafore long dress and straw hat, holding a kite in a blooming meadow",
         "phrases": [
             _p("春分", "Spring Equinox"),
             _p("昼夜一样长", "Day and night in balance"),
@@ -548,8 +548,8 @@ JIEQI = {
     },
     "清明": {
         "en": "Qingming",
-        "scene_zh": "画面是细雨柳枝、青团与淡雅花束，清润安静的踏青氛围",
-        "scene_en": "drizzle, willow branches, green rice balls and pale flowers, quiet fresh spring outing mood",
+        "scene_zh": "角色换上素雅浅色连衣裙、斜挎小包，手持淡雅花束与青团，走在细雨柳枝的小路上",
+        "scene_en": "the character wears a plain light-colored dress and crossbody bag, holding pale flowers and green rice balls on a drizzly willow path",
         "phrases": [
             _p("清明", "Qingming"),
             _p("天清地明", "Clear and bright"),
@@ -559,8 +559,8 @@ JIEQI = {
     },
     "谷雨": {
         "en": "Grain Rain",
-        "scene_zh": "画面是一杯新茶、雨后的嫩叶与窗前雨景，安静回甘的春末",
-        "scene_en": "a cup of new tea, rain-washed tender leaves and a rainy window, quiet late-spring aftertaste",
+        "scene_zh": "角色换上棉麻衬衫与长裙、戴细雨珠发饰，手持一杯新茶，坐在雨后窗前",
+        "scene_en": "the character wears a cotton-linen shirt and long skirt with raindrop hair ornaments, holding a cup of new tea by a rain-washed window",
         "phrases": [
             _p("谷雨", "Grain Rain"),
             _p("春雨贵如油", "Spring rain is precious"),
@@ -570,8 +570,8 @@ JIEQI = {
     },
     "立夏": {
         "en": "Beginning of Summer",
-        "scene_zh": "画面是荷叶、西瓜与风铃，明亮清爽的初夏气息",
-        "scene_en": "lotus leaves, watermelon and a wind chime, bright refreshing early summer",
+        "scene_zh": "角色换上清爽短袖衬衫与轻纱长裙、戴风铃发饰，手捧西瓜站在荷叶与夏日阳光下",
+        "scene_en": "the character wears a fresh short-sleeve shirt, sheer long skirt and wind-chime hair ornaments, holding watermelon among lotus leaves in summer sun",
         "phrases": [
             _p("立夏了", "Summer begins"),
             _p("夏天到啦", "Summer is here"),
@@ -581,8 +581,8 @@ JIEQI = {
     },
     "小满": {
         "en": "Grain Buds",
-        "scene_zh": "画面是渐渐饱满的麦穗与晴空，刚刚好的满足感",
-        "scene_en": "ripening wheat spikes under a clear sky, contented just-right feeling",
+        "scene_zh": "角色换上浅绿棉麻连衣裙、戴麦穗发饰，手拿麦穗，站在渐渐饱满的麦田与晴空下",
+        "scene_en": "the character wears a pale green cotton-linen dress and wheat-ear hair ornaments, holding wheat stalks in a ripening wheat field under clear sky",
         "phrases": [
             _p("小满即安", "Little fullness is enough"),
             _p("不必求满", "No need to be perfect"),
@@ -592,8 +592,8 @@ JIEQI = {
     },
     "芒种": {
         "en": "Grain in Ear",
-        "scene_zh": "画面是青绿稻田、梅子与忙碌的农家小景，汗水里带甜",
-        "scene_en": "green rice fields, green plums and a busy farm vignette, sweetness in the hard work",
+        "scene_zh": "角色换上轻便农家围裙与短袖衫、戴草帽，手捧青梅篮站在青绿稻田旁",
+        "scene_en": "the character wears a light farm apron, short-sleeve shirt and straw hat, carrying a basket of green plums beside a green rice field",
         "phrases": [
             _p("芒种", "Grain in Ear"),
             _p("忙里偷点甜", "A little sweet in the busy"),
@@ -603,8 +603,8 @@ JIEQI = {
     },
     "夏至": {
         "en": "Summer Solstice",
-        "scene_zh": "画面是荷花池、蝉鸣树荫与最长白昼的明亮阳光，热烈清爽",
-        "scene_en": "lotus pond, shaded cicada trees and the longest day's bright sunlight, lively and fresh",
+        "scene_zh": "角色换上清凉吊带连衣裙与薄纱罩衫、戴荷花发饰，手拿扇子站在荷花池树荫下",
+        "scene_en": "the character wears a cool sundress, sheer cover-up and lotus hair ornaments, holding a fan by a lotus pond in tree shade",
         "phrases": [
             _p("夏至", "Summer Solstice"),
             _p("白昼最长的一天", "Longest day of the year"),
@@ -614,8 +614,8 @@ JIEQI = {
     },
     "小暑": {
         "en": "Minor Heat",
-        "scene_zh": "画面是莲叶、冰饮与扇子，树荫下乘凉的慵懒夏日",
-        "scene_en": "lotus leaves, an iced drink and a hand fan, lazy summer shade",
+        "scene_zh": "角色换上棉质短袖与短裤或中裙、戴莲叶发饰，手拿冰饮坐在树荫竹椅上",
+        "scene_en": "the character wears a cotton short-sleeve top, shorts or midi skirt and lotus-leaf hair ornaments, holding an iced drink in a shaded chair",
         "phrases": [
             _p("小暑不急", "Minor Heat, slow down"),
             _p("心静自然凉", "Calm brings cool"),
@@ -625,8 +625,8 @@ JIEQI = {
     },
     "大暑": {
         "en": "Major Heat",
-        "scene_zh": "画面是海边凉风、西瓜与树荫，热浪里的一点清凉",
-        "scene_en": "cool sea breeze, watermelon and tree shade, a bit of chill in the heatwave",
+        "scene_zh": "角色换上清凉夏装与薄纱披肩、戴太阳镜，手捧西瓜或冰饮站在海边树荫下",
+        "scene_en": "the character wears a cool summer outfit, sheer shawl and sunglasses, holding watermelon or an iced drink by the sea and tree shade",
         "phrases": [
             _p("大暑最热", "Major Heat"),
             _p("给自己降降温", "Cool yourself down"),
@@ -636,8 +636,8 @@ JIEQI = {
     },
     "立秋": {
         "en": "Beginning of Autumn",
-        "scene_zh": "画面是第一片落叶、晚风与一杯奶茶，夏末初秋的温柔过渡",
-        "scene_en": "the first fallen leaf, evening breeze and a cup of milk tea, gentle late-summer transition",
+        "scene_zh": "角色换上皮薄开衫与长裙、戴落叶发饰，手捧一杯奶茶站在初秋晚风与第一片落叶下",
+        "scene_en": "the character wears a thin cardigan, long skirt and falling-leaf hair ornaments, holding a cup of milk tea in the first autumn breeze with a fallen leaf",
         "phrases": [
             _p("立秋了", "Autumn begins"),
             _p("秋天的第一缕风", "First autumn breeze"),
@@ -647,8 +647,8 @@ JIEQI = {
     },
     "处暑": {
         "en": "End of Heat",
-        "scene_zh": "画面是傍晚凉风、渐黄的稻田与星空，暑气退散的松弛",
-        "scene_en": "cool evening breeze, yellowing rice fields and starry sky, relaxed end of summer heat",
+        "scene_zh": "角色换上轻薄长袖衬衫与宽松长裤、戴草编发带，站在傍晚凉风与渐黄稻田的星空下",
+        "scene_en": "the character wears a thin long-sleeve shirt, loose trousers and woven headband, under an evening breeze and starry sky over yellowing rice fields",
         "phrases": [
             _p("处暑", "End of Heat"),
             _p("暑气收尾", "Summer heat fades"),
@@ -658,8 +658,8 @@ JIEQI = {
     },
     "白露": {
         "en": "White Dew",
-        "scene_zh": "画面是草叶露珠、芦苇与清冷月光，微凉的初秋夜色",
-        "scene_en": "dew on grass, reeds and cool moonlight, slightly chilly early autumn night",
+        "scene_zh": "角色换上针织开衫与长裙、围薄围巾，手捧热茶站在草叶露珠与清冷月光下",
+        "scene_en": "the character wears a knit cardigan, long skirt and thin scarf, holding hot tea beside dewy grass and cool moonlight",
         "phrases": [
             _p("白露微凉", "White Dew"),
             _p("早晚记得添外套", "Add a coat at night"),
@@ -669,8 +669,8 @@ JIEQI = {
     },
     "秋分": {
         "en": "Autumn Equinox",
-        "scene_zh": "画面是枫叶、丰收果实与均衡的昼夜天光，金红色的秋日",
-        "scene_en": "maple leaves, harvest fruits and balanced day-night light, golden-red autumn",
+        "scene_zh": "角色换上秋日毛衣与格纹半裙、戴枫叶发饰，手拿丰收果实站在金红枫叶与暖光里",
+        "scene_en": "the character wears an autumn sweater, plaid skirt and maple-leaf hair ornaments, holding harvest fruits among golden-red maple leaves in warm light",
         "phrases": [
             _p("秋分", "Autumn Equinox"),
             _p("昼夜均分", "Balanced day and night"),
@@ -680,8 +680,8 @@ JIEQI = {
     },
     "寒露": {
         "en": "Cold Dew",
-        "scene_zh": "画面是菊花、热茶与秋叶，清冷空气里翻书的安静午后",
-        "scene_en": "chrysanthemums, hot tea and autumn leaves, quiet afternoon reading in crisp air",
+        "scene_zh": "角色换上厚针织开衫与长裙、围围巾，手持热茶与旧书站在菊花秋叶的安静午后",
+        "scene_en": "the character wears a thick knit cardigan, long skirt and scarf, holding hot tea and an old book in a quiet afternoon of chrysanthemums and autumn leaves",
         "phrases": [
             _p("寒露", "Cold Dew"),
             _p("露水转寒", "Dew turns cold"),
@@ -691,8 +691,8 @@ JIEQI = {
     },
     "霜降": {
         "en": "Frost Descent",
-        "scene_zh": "画面是霜打的枫叶、红柿子与暖灯，晚秋的暖色与凉意并存",
-        "scene_en": "frosted maple leaves, red persimmons and warm lamps, late autumn warmth with a chill",
+        "scene_zh": "角色换上暖色呢外套与长裙、戴毛绒发饰，手捧红柿子站在霜叶与暖灯点缀的晚秋庭院",
+        "scene_en": "the character wears a warm wool coat, long skirt and fluffy hair ornaments, holding red persimmons in a late-autumn courtyard with frosted leaves and warm lamps",
         "phrases": [
             _p("霜降了", "Frost Descent"),
             _p("霜来了", "Frost arrives"),
@@ -702,8 +702,8 @@ JIEQI = {
     },
     "立冬": {
         "en": "Beginning of Winter",
-        "scene_zh": "画面是热气腾腾的饺子、围炉与厚围巾，暖乎乎的冬日开场",
-        "scene_en": "steaming dumplings, a warm stove and a thick scarf, cozy opening of winter",
+        "scene_zh": "角色换上厚羽绒服或毛呢大衣、围厚围巾戴手套，手捧一盘热饺子站在暖乎乎的冬日屋内",
+        "scene_en": "the character wears a thick down or wool coat, heavy scarf and gloves, holding a plate of steaming dumplings in a cozy winter room",
         "phrases": [
             _p("立冬已至", "Winter begins"),
             _p("宜囤一点温暖", "Stock up on warmth"),
@@ -713,8 +713,8 @@ JIEQI = {
     },
     "小雪": {
         "en": "Minor Snow",
-        "scene_zh": "画面是零星初雪、围巾与暖黄路灯，初冬安静的街角",
-        "scene_en": "light first snow, a warm scarf and yellow streetlights, quiet early-winter corner",
+        "scene_zh": "角色换上浅色毛呢外套与格纹裙、戴围巾和毛线帽，站在零星初雪与暖黄路灯的街角",
+        "scene_en": "the character wears a pale wool coat, plaid skirt, scarf and knit hat, at a corner of first light snow and warm yellow streetlights",
         "phrases": [
             _p("小雪", "Minor Snow"),
             _p("初雪要许愿", "Make a wish on first snow"),
@@ -724,8 +724,8 @@ JIEQI = {
     },
     "大雪": {
         "en": "Major Snow",
-        "scene_zh": "画面是纷纷大雪、窗花与一杯热可可，屋里暖和的雪夜",
-        "scene_en": "heavy falling snow, paper-cut window flowers and a mug of hot cocoa, warm indoor snowy night",
+        "scene_zh": "角色换上厚实羽绒服与毛绒围巾、戴耳罩手套，手捧热可可站在大雪纷飞的窗边雪夜",
+        "scene_en": "the character wears a thick down coat, fluffy scarf, earmuffs and gloves, holding hot cocoa by a window on a heavy snowy night",
         "phrases": [
             _p("大雪", "Major Snow"),
             _p("宜窝在家聊天", "Cozy chat at home"),
@@ -735,8 +735,8 @@ JIEQI = {
     },
     "冬至": {
         "en": "Winter Solstice",
-        "scene_zh": "画面是饺子或汤圆、暖灯与最长的夜色，团圆温暖的冬夜",
-        "scene_en": "dumplings or tangyuan, warm lamps and the longest night, cozy reunion winter night",
+        "scene_zh": "角色换上红色或暖色毛衣与长裙、戴毛绒发饰，手端饺子或汤圆站在暖灯与最长夜色里",
+        "scene_en": "the character wears a red or warm-toned sweater, long skirt and fluffy hair ornaments, holding dumplings or tangyuan in warm lamp light on the longest night",
         "phrases": [
             _p("冬至快乐", "Winter Solstice"),
             _p("夜最长的一天", "Longest night"),

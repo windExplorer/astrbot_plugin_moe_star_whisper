@@ -281,14 +281,17 @@ def _festival_line(egg: dict, lang: str, text_phrase: dict = None,
         if custom:
             line += f"（习俗：{custom}）"
         if scene_txt:
-            line += f"，画面自然融入这些元素：{scene_txt}"
+            line += (f"。角色本人必须换上对应节日/时令的穿搭与配饰，并置身对应场景"
+                     f"（不是只在背景里加道具）：{scene_txt}")
         return line
     en_name = egg.get("name_en") or name
     line = f"Festival theme: today is {en_name}"
     if custom:
         line += f" (custom: {custom})"
     if scene_txt:
-        line += f". Naturally weave these elements into the scene: {scene_txt}"
+        line += (". The character herself MUST dress in the matching festive outfit and "
+                 "accessories and be placed in this themed setting (not just background props): "
+                 + scene_txt)
     return line
 
 
@@ -376,6 +379,8 @@ def bot_system_hint(lang: str, scene: str, style: str, text_allowed: bool = Fals
                 "外貌由外部硬锚点保证，你只写姿态、服装、场景、镜头、光影与氛围，"
                 "不得改写或新增角色的发色、瞳色、发型与五官，不得画成另一个人；"
                 "画面里只有这一位角色，禁止出现男性或第二个人；"
+                "节日彩蛋有换装要求时，必须把角色的节日穿搭、配饰与场景环境一起落实，"
+                "不能只加背景道具而让角色穿日常衣服；"
                 + text_rule + "只输出提示词本身，不要任何解释。")
     text_rule = ("Except for the single specified phrase, add no other text; still no watermark "
                  "or signature. " if text_allowed else
@@ -386,7 +391,10 @@ def bot_system_hint(lang: str, scene: str, style: str, text_allowed: bool = Fals
             "hard anchor: never rewrite or invent her hair, eyes, face or features, "
             "never turn her into another character. Only describe pose, outfit, "
             "location, camera, lighting and atmosphere. Only one girl in frame, "
-            "no males, no second person. " + text_rule + "Output ONLY the prompt itself.")
+            "no males, no second person. When a festival theme specifies an outfit, "
+            "the character must actually wear that festive outfit and accessories in the "
+            "themed setting, never just add background props while keeping daily clothes. "
+            + text_rule + "Output ONLY the prompt itself.")
 
 
 def compose_bot_prompt(appearance: str, expansion: str, lang: str, fmt: str) -> str:
@@ -417,8 +425,10 @@ def local_bot_prompt(scene: str, style: str, appearance: str, result: dict,
         parts = [info["zh"], style_line, f"光线：{light}", mood, var]
         if color:
             parts.append(color)
-        if fest_line:
-            parts.append(fest_line.split("，画面自然融入这些元素：", 1)[-1])
+        if egg:
+            fz = str(egg.get("scene_zh") or "").strip()
+            if fz:
+                parts.append(f"节日主题「{egg.get('name') or ''}」：{fz}")
         parts.append("画面中只有这一位角色")
         if text_line:
             parts.append(text_line)
@@ -427,10 +437,10 @@ def local_bot_prompt(scene: str, style: str, appearance: str, result: dict,
     parts = [info["en"], style_line, light, mood, var, "one girl only, no males"]
     if color:
         parts.append(color)
-    if fest_line:
-        scene_txt = str(egg.get("scene_en") or "").strip() if egg else ""
+    if fest_line and egg:
+        scene_txt = str(egg.get("scene_en") or "").strip()
         if scene_txt:
-            parts.append(scene_txt)
+            parts.append(f"{egg.get('name_en') or egg.get('name') or ''} theme: {scene_txt}")
     if text_line:
         parts.append(text_line)
     return compose_bot_prompt(appearance, ", ".join(parts), lang, fmt)
