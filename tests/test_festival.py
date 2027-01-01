@@ -204,7 +204,7 @@ def main() -> int:
     brief_zh = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "zh", "tags",
                                    seed, 12, egg=egg, text_phrase=phrase)
     check("端午" in brief_zh and "龙舟" in brief_zh, "中文简报应带节日名称与画面元素")
-    check("自由发挥" in brief_zh and "灵感参考" in brief_zh and "不要照抄" in brief_zh,
+    check("自由发挥" in brief_zh and "灵感元素参考" in brief_zh and "不要照抄" in brief_zh,
           "中文简报必须让 LLM 自由发挥设计节日穿搭，参考文案只作灵感")
     check(phrase["zh"] in brief_zh, "中文简报应给出要写的具体文字")
     brief_en = bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "en", "tags",
@@ -253,9 +253,42 @@ def main() -> int:
           and "festival.llm_text_prompt(" in main_text
           and "festival.llm_text_system(" in main_text,
           "main.py 必须优先让 LLM 原创画面短文字")
-    check("base = festival.pick_text(seed, egg, chance, custom)" in main_text
+    check("base = festival.diverse_text(seed, egg, chance, custom)" in main_text
           and "return base" in main_text,
-          "LLM 不可用时必须回落内置文字池")
+          "LLM 不可用时必须回落到多样化文字生成")
+
+    # 5b3) 几百人同天抽卡的同质化守卫：文字组合要多、画面方向要分散
+    many = {
+        festival.diverse_text(fortune.derive_seed("2026-01-01", f"u{i}", "salt", 97), e, 100)["zh"]
+        for i in range(300)
+    }
+    check(len(many) >= 150, f"300 个不同用户元旦短文字应足够分散，实际只有 {len(many)} 种")
+    d1 = festival.diverse_text(seed, e, 100)
+    check(d1 == festival.diverse_text(seed, e, 100), "diverse_text 同种子应稳定")
+    check(festival.diverse_text(seed, e, 0) is None, "diverse_text 概率 0 返回 None")
+    check(d1 and d1["zh"] and d1["en"], "diverse_text 必须同时给中英文")
+    dirs = {
+        (d["style_zh"], d["pose_zh"], d["atmo_zh"], d["outfit_zh"])
+        for d in (bot_art.festival_directions(
+            fortune.derive_seed("2026-01-01", f"d{i}", "salt", 97)) for i in range(60))
+    }
+    check(len(dirs) >= 20, f"60 个用户的节日画面创作方向应足够分散，实际只有 {len(dirs)} 种")
+    egg_x = festival.egg_for("2026-12-25")
+    briefs = {
+        bot_art.scene_brief("selfie", "realistic", {"grade": "吉"}, "zh", "tags",
+                            fortune.derive_seed("2026-12-25", f"b{i}", "salt", 97),
+                            12, egg=egg_x)
+        for i in range(30)
+    }
+    check(len(briefs) >= 20, f"同一天 30 个用户的圣诞简报应各不相同，实际 {len(briefs)} 种")
+    check(any("本次专属创作方向" in b for b in briefs), "简报必须带按用户变化的专属创作方向")
+    locals_ = {
+        bot_art.local_bot_prompt("selfie", "realistic", "1girl", {"grade": "吉"}, "zh", "tags",
+                                 fortune.derive_seed("2026-12-25", f"l{i}", "salt", 97),
+                                 12, egg=egg_x)
+        for i in range(30)
+    }
+    check(len(locals_) >= 20, f"LLM 不可用时 30 个用户的圣诞兜底画面也应不同，实际 {len(locals_)} 种")
 
     # 5c) 换签（nonce 变）后节日文字也必须换：种子带 reroll_count
     main_src2 = (ROOT / "main.py").read_text(encoding="utf-8")
@@ -286,7 +319,7 @@ def main() -> int:
         check(f'"{key}"' in cfg_view, f"ConfigView 分区表缺少 {key}")
     main_src = (ROOT / "main.py").read_text(encoding="utf-8")
     check("festival.egg_for(date)" in main_src, "main.py 必须调用 festival.egg_for(date)")
-    check("festival.pick_text(" in main_src, "main.py 必须调用 festival.pick_text 决定文字")
+    check("festival.diverse_text(" in main_src, "main.py 必须调用 festival.diverse_text 生成文字")
     check('"festival_text_chance"' in main_src and '"festival_text_enabled"' in main_src,
           "main.py 必须读取文字开关与概率配置")
     check("with_text=bool(text_phrase)" in main_src, "负向词开关必须跟随是否写字")

@@ -933,15 +933,15 @@ class StarWhisperPlugin(Star):
                                     egg: dict | None, seed: bytes):
         """节日画面短文字：按概率命中后优先让 LLM 原创一句，失败回落内置文字池。
 
-        是否出现文字由 festival.pick_text(seed, egg, chance, custom) 判定（确定性）；
-        命中后把内置短语当风格参考交给 LLM 写一句新的（不照抄），这样既不写死、
-        也不千篇一律；LLM 不可用/语言不合规/返回空时直接用内置池里抽到的那句。
+        是否出现文字由 festival.diverse_text(seed, egg, chance, custom) 判定（确定性）；
+        命中后把内置短语当风格参考交给 LLM 写一句新的（不照抄），LLM 不可用/语言
+        不合规/返回空时直接用 diverse_text 的组合短句（内置池 + 多段组合，变化多）。
         """
         if not egg or not bool(self._cfg("festival_text_enabled", False)):
             return None
         chance = int(self._cfg("festival_text_chance", 35))
         custom = self._cfg("festival_text_custom", "")
-        base = festival.pick_text(seed, egg, chance, custom)
+        base = festival.diverse_text(seed, egg, chance, custom)
         if base is None:
             return None
         lang = str(self._cfg("draw_prompt_lang", "en"))

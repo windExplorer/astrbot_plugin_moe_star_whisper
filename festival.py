@@ -1138,6 +1138,95 @@ def pick_text(seed: bytes, egg: dict, chance: int = 35, extra_phrases=None):
     return {"zh": str(zh), "en": str(en or zh)}
 
 
+_DIV_LEADS_ZH = ("今天", "此刻", "节日里", "今年", "这一天", "今夜的星光下",
+                 "手边的甜", "节日气氛里", "窗外", "新的一页")
+_DIV_THINGS_ZH = ("好运", "快乐", "甜味", "星光", "好心情", "小惊喜", "温柔",
+                  "糖分", "闪光的小事", "暖意", "期待", "福气")
+_DIV_ENDS_ZH = ("请签收", "正在派送", "已经到账", "要大口吃掉", "别让它跑掉",
+                "分你一半", "刚刚好", "在路上", "悄悄靠近", "都归你",
+                "不请自来", "正合适")
+_DIV_ACTS_ZH = ("宜开心", "宜许愿", "宜多吃一口甜", "适合慢慢过", "记得对自己好一点",
+                "要把快乐装满", "把好运揣进口袋", "先笑一个再说", "把烦恼留在门外",
+                "别忘了犒劳自己", "适合发会儿呆", "要多晒晒太阳", "宜收集小确幸",
+                "适合把心事放下", "要把温柔留给自己", "宜早睡早起")
+_DIV_LEADS_EN = ("Today", "Right now", "This festive day", "This year", "On a day like this",
+                 "Under tonight's stars", "With a little sweetness", "In the festive air",
+                 "By the window", "On a brand new page")
+_DIV_THINGS_EN = ("good luck", "a little joy", "something sweet", "starlight",
+                  "a good mood", "a tiny surprise", "a bit of warmth", "a sweet treat",
+                  "a small sparkle", "quiet comfort", "something to look forward to",
+                  "a pinch of fortune")
+_DIV_ENDS_EN = ("is on its way", "has just arrived", "is all yours", "is served warm",
+                "is waiting for you", "is yours to keep", "is getting closer",
+                "is quietly coming", "fits just right", "is here to stay",
+                "showed up uninvited", "is ready to open")
+_DIV_ACTS_EN = ("be happy", "make a wish", "treat yourself", "take it slow",
+                "smile first", "keep the joy", "let worries stay outside",
+                "enjoy something sweet", "give yourself a break", "take a little break",
+                "collect small joys", "put your worries down", "be gentle to yourself",
+                "go to bed early")
+
+
+def diverse_text(seed: bytes, egg: dict, chance: int = 35, extra_phrases=None):
+    """比 pick_text 变化多得多的短文字生成（几百人同天抽卡也基本不会撞句）。
+
+    - 先按 `chance` 做与 pick_text 同源的确定性命中判定（0 永不写、100 必写）；
+    - 命中后在内置文字池、自定义短语与「多段组合模板」（前缀×意象×结尾 /
+      节日名×行动，中英文各自生成）之间按种子选取，可组合出数百到上千句；
+    - 返回 {"zh": ..., "en": ...} 或 None。LLM 可用时仍优先让 LLM 原创（见 main）。
+    """
+    if not egg:
+        return None
+    try:
+        chance = max(0, min(100, int(chance)))
+    except (TypeError, ValueError):
+        chance = 0
+    if chance <= 0:
+        return None
+    raw = bytes(seed or b"") + b"|festival-text|" + str(egg.get("key") or "").encode("utf-8")
+    digest = hashlib.sha256(raw).digest()
+    if int.from_bytes(digest[:2], "big") % 100 >= chance:
+        return None
+    pool = list(egg.get("phrases") or []) + _norm_extra(extra_phrases)
+    short_zh = str(egg.get("name") or "").split("·")[0].strip() or "今天"
+    short_en = str(egg.get("name_en") or egg.get("name") or "").split("&")[0].strip()         or "Today"
+
+    def pick(items, offset):
+        return items[int.from_bytes(digest[offset:offset + 2], "big") % len(items)]
+
+    # 约一成落到现成短语池（保留节日专属说法），其余走组合模板以拉开差异
+    mode = digest[8] % 10
+    if mode == 0 and pool:
+        zh, en = pool[int.from_bytes(digest[2:6], "big") % len(pool)]
+        return {"zh": str(zh), "en": str(en or zh)}
+    if mode <= 5:
+        lead = pick(_DIV_LEADS_ZH, 9)
+        thing = pick(_DIV_THINGS_ZH, 11)
+        end = pick(_DIV_ENDS_ZH, 13)
+        en_lead = pick(_DIV_LEADS_EN, 15)
+        en_thing = pick(_DIV_THINGS_EN, 17)
+        en_end = pick(_DIV_ENDS_EN, 19)
+        return {
+            "zh": f"{lead}，{thing}{end}",
+            "en": f"{en_lead}: {en_thing} {en_end}",
+        }
+    if mode <= 7:
+        act = pick(_DIV_ACTS_ZH, 9)
+        en_act = pick(_DIV_ACTS_EN, 11)
+        return {
+            "zh": f"{short_zh}这天，{act}",
+            "en": f"{short_en} mood: {en_act}",
+        }
+    thing = pick(_DIV_THINGS_ZH, 9)
+    end = pick(_DIV_ENDS_ZH, 11)
+    en_thing = pick(_DIV_THINGS_EN, 13)
+    en_end = pick(_DIV_ENDS_EN, 15)
+    return {
+        "zh": f"{thing}给你留着呢，{end}",
+        "en": f"{en_thing.capitalize()} {en_end}",
+    }
+
+
 def llm_text_system(lang: str) -> str:
     """让 LLM 原创画面短文字的系统提示词。"""
     if lang == "zh":
@@ -1162,7 +1251,8 @@ def llm_text_prompt(egg: dict, lang: str = "zh", extra_phrases=None) -> str:
             lines.append(f"今天的习俗：{custom}。")
         if examples:
             lines.append("以下是参考风格，不要照抄、要写一句新的：" + " / ".join(examples) + "。")
-        lines.append("请原创一句适合写在今天节日图片上的短文字，只输出这一句。")
+        lines.append("同一天会有很多用户抽到这个节日，请原创一句不像常见祝福语、"
+                     "带一点新意和个人感的短文字，只输出这一句。")
         return "\n".join(lines)
     en_examples = [en for _zh, en in (egg.get("phrases") or [])[:4]]
     lines = [f"Today is {egg.get('name_en') or name}."]
@@ -1171,8 +1261,8 @@ def llm_text_prompt(egg: dict, lang: str = "zh", extra_phrases=None) -> str:
     if en_examples:
         lines.append("Reference styles, do NOT copy, write a new one: "
                      + " / ".join(en_examples) + ".")
-    lines.append("Write ONE original short phrase for today's festive image. "
-                 "Output only the phrase.")
+    lines.append("Many users share this festival today; write something fresh and "
+                 "personal, not a common greeting. Output only the phrase.")
     return "\n".join(lines)
 
 
